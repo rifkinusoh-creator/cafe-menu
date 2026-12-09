@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รายงานยอดขาย — Baan Café</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@700&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f9f8f6;--white:#fff;--border:#ede9e3;--text:#18120a;--muted:#9e8f82;
+  --brand:#2d6a4f;--brand-light:#e8f4ee;--brand-mid:#52b788;
+  --orange:#ea580c;--orange-bg:#fff7ed;--blue:#2563eb;--blue-bg:#eff6ff;
+  --green:#16a34a;--green-bg:#f0fdf4;--purple:#7c3aed;--purple-bg:#f5f3ff;
+}
+body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px;}
+.hdr{background:var(--white);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.hdr-l{display:flex;align-items:center;gap:10px;}
+.brand{font-family:'Noto Serif Thai',serif;font-size:1.15rem;color:var(--brand);}
+.badge{background:var(--brand-light);color:var(--brand);font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid #b7dfc9;}
+.back{font-size:.78rem;color:var(--muted);text-decoration:none;border:1.5px solid var(--border);border-radius:10px;padding:6px 14px;background:var(--bg);}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 20px;}
+
+.ranges{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;}
+.r-btn{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:6px 16px;font-family:'Noto Sans Thai',sans-serif;font-size:.8rem;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;}
+.r-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+.custom{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);}
+.custom[hidden]{display:none;}
+.custom input{border:1.5px solid var(--border);border-radius:10px;padding:7px 10px;font-family:'Noto Sans Thai',sans-serif;font-size:.85rem;background:var(--white);color:var(--text);}
+.range-label{font-size:.78rem;color:var(--muted);margin:12px 0 14px;}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.kpi{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;}
+.kpi-l{font-size:.7rem;color:var(--muted);margin-bottom:4px;}
+.kpi-v{font-size:1.45rem;font-weight:700;line-height:1.2;}
+.kpi.main{background:var(--brand);border-color:var(--brand);}
+.kpi.main .kpi-l{color:#c9ead9;} .kpi.main .kpi-v{color:#fff;}
+.kpi-s{font-size:.68rem;color:var(--muted);margin-top:3px;}
+.kpi.main .kpi-s{color:#c9ead9;}
+.paidline{display:flex;gap:14px;flex-wrap:wrap;margin:10px 2px 0;font-size:.78rem;color:var(--muted);}
+.paidline b{color:var(--text);}
+
+.card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:14px;}
+.card h2{font-family:'Noto Serif Thai',serif;font-size:.98rem;margin-bottom:12px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.card-head h2{margin:0;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.two .card{margin-top:14px;}
+
+.bars{display:flex;gap:6px;height:190px;overflow-x:auto;padding-bottom:2px;}
+.bar-col{flex:1;min-width:30px;display:flex;flex-direction:column;align-items:center;}
+.bar-val{font-size:.62rem;color:var(--muted);height:14px;white-space:nowrap;}
+.bar-track{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;}
+.bar{width:68%;max-width:34px;background:linear-gradient(180deg,var(--brand-mid),var(--brand));border-radius:6px 6px 0 0;}
+.bar-lbl{font-size:.65rem;color:var(--muted);margin-top:5px;white-space:nowrap;}
+
+.sort{display:flex;gap:4px;}
+.s-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:3px 11px;font-family:'Noto Sans Thai',sans-serif;font-size:.7rem;color:var(--muted);cursor:pointer;}
+.s-btn.on{background:var(--text);border-color:var(--text);color:#fff;}
+.list{max-height:420px;overflow-y:auto;}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.row:last-child{border:none;}
+.rank{width:22px;font-size:.72rem;color:var(--muted);text-align:center;flex-shrink:0;}
+.r-main{flex:1;min-width:0;}
+.r-name{font-size:.84rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.r-bar{height:5px;background:var(--brand-light);border-radius:3px;margin-top:5px;overflow:hidden;}
+.r-bar i{display:block;height:100%;background:var(--brand-mid);border-radius:3px;}
+.r-num{text-align:right;flex-shrink:0;}
+.r-qty{font-size:.82rem;font-weight:600;}
+.r-sales{font-size:.7rem;color:var(--muted);}
+
+.exports{display:flex;gap:6px;flex-wrap:wrap;}
+.x-btn{background:var(--brand-light);color:var(--brand);border:1.5px solid #b7dfc9;border-radius:10px;padding:6px 12px;font-family:'Noto Sans Thai',sans-serif;font-size:.75rem;font-weight:600;cursor:pointer;}
+.o-row{padding:11px 0;border-bottom:1px solid var(--border);display:grid;grid-template-columns:90px 70px 1fr auto auto;gap:10px;align-items:start;font-size:.82rem;}
+.o-row:last-child{border:none;}
+.o-time{color:var(--muted);font-size:.74rem;line-height:1.4;}
+.o-table{font-weight:600;}
+.o-items{line-height:1.5;}
+.o-items div{padding:1px 0;}
+.o-total{font-weight:700;text-align:right;white-space:nowrap;}
+.st{font-size:.65rem;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;}
+.st.w{background:var(--orange-bg);color:var(--orange);}
+.st.c{background:var(--blue-bg);color:var(--blue);}
+.st.d{background:var(--green-bg);color:var(--green);}
+.st.p{background:var(--purple-bg);color:var(--purple);}
+.empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:.85rem;}
+.note{font-size:.7rem;color:var(--muted);margin-top:10px;}
+
+@media(max-width:720px){
+  .kpis{grid-template-columns:1fr 1fr;}
+  .two{grid-template-columns:1fr;}
+  .o-row{grid-template-columns:1fr auto;}
+  .o-time{grid-column:1;} .o-table{grid-column:1;}
+  .o-items{grid-column:1/-1;} .o-total{grid-column:1;text-align:left;}
+  .o-row .st{grid-column:2;grid-row:1;justify-self:end;}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-l"><div class="brand">Baan Café</div><div class="badge">📊 รายงานยอดขาย</div></div>
+  <a class="back" href="admin.html">← Admin</a>
+</div>
+
+<div class="wrap">
+  <div class="ranges" id="ranges">
+    <button class="r-btn on" data-r="today">วันนี้</button>
+    <button class="r-btn" data-r="yesterday">เมื่อวาน</button>
+    <button class="r-btn" data-r="7d">7 วันล่าสุด</button>
+    <button class="r-btn" data-r="month">เดือนนี้</button>
+    <button class="r-btn" data-r="custom">กำหนดเอง</button>
+  </div>
+  <div class="custom" id="customRange" hidden>
+    <input type="date" id="dFrom"><span>ถึง</span><input type="date" id="dTo">
+  </div>
+  <div class="range-label" id="rangeLabel"></div>
+
+  <div class="kpis">
+    <div class="kpi main"><div class="kpi-l">ยอดขายรวม</div><div class="kpi-v" id="kSales">฿0</div><div class="kpi-s" id="kSalesSub"></div></div>
+    <div class="kpi"><div class="kpi-l">จำนวนออเดอร์ (รอบสั่ง)</div><div class="kpi-v" id="kOrders">0</div></div>
+    <div class="kpi"><div class="kpi-l">จำนวนสินค้าที่ขาย</div><div class="kpi-v" id="kItems">0</div><div class="kpi-s">ชิ้น / แก้ว</div></div>
+    <div class="kpi"><div class="kpi-l">เฉลี่ยต่อออเดอร์</div><div class="kpi-v" id="kAvg">฿0</div></div>
+  </div>
+  <div class="paidline" id="paidLine"></div>
+
+  <section class="card">
+    <h2 id="chartTitle">ยอดขาย</h2>
+    <div id="chart"></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <div class="card-head">
+        <h2>สินค้าขายดี</h2>
+        <div class="sort">
+          <button class="s-btn on" data-s="qty">จำนวน</button>
+          <button class="s-btn" data-s="sales">ยอดขาย</button>
+        </div>
+      </div>
+      <div class="list" id="products"></div>
+    </section>
+    <section class="card">
+      <h2>แยกตามหมวดหมู่</h2>
+      <div class="list" id="cats"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>ออเดอร์ทั้งหมด</h2>
+      <div class="exports">
+        <button class="x-btn" onclick="exportOrders()">⬇️ ออเดอร์ (CSV)</button>
+        <button class="x-btn" onclick="exportProducts()">⬇️ สรุปสินค้า (CSV)</button>
+      </div>
+    </div>
+    <div id="orders"></div>
+  </section>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
+  authDomain: "baan-cafe.firebaseapp.com",
+  databaseURL: "https://baan-cafe-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "baan-cafe", storageBucket: "baan-cafe.firebasestorage.app",
+  messagingSenderId: "599832482819", appId: "1:599832482819:web:ef0e1c19c109c0b7ad2a36"
+};
+const db = getDatabase(initializeApp(firebaseConfig));
+
+const DEFAULT_CATS = {
+  coffee:{name:'กาแฟ',emoji:'☕'}, tea:{name:'ชา',emoji:'🍵'}, smoothie:{name:'สมูทตี้',emoji:'🥤'},
+  food:{name:'อาหาร',emoji:'🍽️'}, dessert:{name:'ของหวาน',emoji:'🍰'}
+};
+const STATUS_CLS = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
+
+let orders = [], menu = {}, categories = {};
+let range = 'today', sortBy = 'qty';
+let current = null; // latest analysis, used by CSV export
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '฿' + Math.round(n).toLocaleString('th-TH');
+const compact = n => n>=1000 ? (n/1000).toFixed(n>=10000?0:1)+'k' : String(Math.round(n));
+const pad2 = n => String(n).padStart(2,'0');
+
+// ---------- date helpers ----------
+const startOfDay = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const toInput = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+function fromInput(v){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : null;
+}
+const fmtDate = d => d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+
+function getRange(){
+  const now = new Date(), today = startOfDay(now);
+  if(range==='today')     return {from:today, to:addDays(today,1)};
+  if(range==='yesterday') return {from:addDays(today,-1), to:today};
+  if(range==='7d')        return {from:addDays(today,-6), to:addDays(today,1)};
+  if(range==='month')     return {from:new Date(now.getFullYear(),now.getMonth(),1), to:addDays(today,1)};
+  let f = fromInput($('dFrom').value) || today;
+  let t = fromInput($('dTo').value) || f;
+  if(t < f) [f,t] = [t,f];
+  return {from:f, to:addDays(t,1)};
+}
+
+// ---------- parsing ----------
+// ชื่อรายการในออเดอร์: "เมนู (ตัวเลือก) [หมายเหตุ] x2" -> {base, qty}
+function parseItem(it, menuNames){
+  let name = String(it.name||'').trim(), qty = 1;
+  const m = /\sx(\d+)$/.exec(name);
+  if(m){ qty = parseInt(m[1],10); name = name.slice(0,m.index).trim(); }
+  let base = null;
+  for(const mn of menuNames){
+    if(name===mn || name.startsWith(mn+' (') || name.startsWith(mn+' [')){ base = mn; break; }
+  }
+  if(!base) base = name.replace(/\s*[\(\[].*$/,'').trim() || name;
+  return {base, qty, price: Number(it.price)||0};
+}
+
+// ---------- analysis (pure) ----------
+function analyze(allOrders, menuObj, cats, rng){
+  const menuByName = {};
+  Object.values(menuObj||{}).forEach(m=>{ if(m && m.name && !(m.name in menuByName)) menuByName[m.name] = m; });
+  const menuNames = Object.keys(menuByName).sort((a,b)=>b.length-a.length);
+  const catMap = Object.keys(cats||{}).length ? cats : DEFAULT_CATS;
+
+  const list = allOrders
+    .filter(o => typeof o.createdAt==='number' && o.createdAt>=rng.from.getTime() && o.createdAt<rng.to.getTime())
+    .sort((a,b)=>b.createdAt-a.createdAt);
+
+  const prod = {}, catAgg = {};
+  let sales=0, paid=0, itemCount=0;
+
+  list.forEach(o=>{
+    const items = Array.isArray(o.items) ? o.items : [];
+    const total = Number(o.total) || items.reduce((s,i)=>s+(Number(i.price)||0),0);
+    o._total = total;
+    sales += total;
+    if(o.status==='ชำระแล้ว') paid += total;
+    items.forEach(it=>{
+      const p = parseItem(it, menuNames);
+      itemCount += p.qty;
+      const cur = prod[p.base] || (prod[p.base] = {name:p.base, qty:0, sales:0});
+      cur.qty += p.qty; cur.sales += p.price;
+      const key = (menuByName[p.base] && menuByName[p.base].category) || '';
+      const label = key ? ((catMap[key]&&((catMap[key].emoji||'')+' '+catMap[key].name).trim()) || key) : 'อื่นๆ / เมนูที่ลบแล้ว';
+      const c = catAgg[label] || (catAgg[label] = {name:label, qty:0, sales:0});
+      c.qty += p.qty; c.sales += p.price;
+      cur.cat = label;
+    });
+  });
+
+  // time series: 1 day -> by hour, else by day
+  const days = Math.round((rng.to - rng.from) / 86400000);
+  let series = [], seriesKind = 'hour';
+  if(days <= 1){
+    const byHour = Array(24).fill(0);
+    list.forEach(o=>{ byHour[new Date(o.createdAt).getHours()] += o._total; });
+    const used = byHour.map((v,h)=>v?h:-1).filter(h=>h>=0);
+    if(used.length){
+      for(let h=Math.min(...used); h<=Math.max(...used); h++)
+        series.push({label:pad2(h)+':00', value:byHour[h], title:`${pad2(h)}:00 — ${money(byHour[h])}`});
+    }
+  } else if(days > 93){
+    // ช่วงยาว: รวมเป็นรายเดือน (เฉพาะเดือนที่มีออเดอร์จริง จากเดือนแรกถึงเดือนล่าสุด)
+    seriesKind = 'month';
+    const byMonth = {};
+    list.forEach(o=>{ const d=new Date(o.createdAt), k=d.getFullYear()*12+d.getMonth(); byMonth[k]=(byMonth[k]||0)+o._total; });
+    const keys = Object.keys(byMonth).map(Number);
+    if(keys.length){
+      for(let k=Math.min(...keys); k<=Math.max(...keys); k++){
+        const d = new Date(Math.floor(k/12), k%12, 1);
+        series.push({label:d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'}),
+                     value:byMonth[k]||0,
+                     title:`${d.toLocaleDateString('th-TH',{month:'long',year:'numeric'})} — ${money(byMonth[k]||0)}`});
+      }
+    }
+  } else {
+    seriesKind = 'day';
+    const byDay = {};
+    list.forEach(o=>{ const k=toInput(new Date(o.createdAt)); byDay[k]=(byDay[k]||0)+o._total; });
+    for(let i=0;i<days;i++){
+      const d = addDays(rng.from,i), k = toInput(d);
+      series.push({label:`${d.getDate()}/${d.getMonth()+1}`, value:byDay[k]||0, title:`${fmtDate(d)} — ${money(byDay[k]||0)}`});
+    }
+  }
+
+  return {
+    list, series, seriesKind, products:Object.values(prod), cats:Object.values(catAgg),
+    totals:{sales, paid, unpaid:sales-paid, orders:list.length, items:itemCount, avg:list.length?sales/list.length:0}
+  };
+}
+
+// ---------- render ----------
+function render(){
+  const rng = getRange();
+  const a = current = analyze(orders, menu, categories, rng);
+  const t = a.totals;
+  const last = addDays(rng.to,-1);
+  $('rangeLabel').textContent = (toInput(rng.from)===toInput(last)) ? fmtDate(rng.from) : `${fmtDate(rng.from)} – ${fmtDate(last)}`;
+
+  $('kSales').textContent = money(t.sales);
+  $('kSalesSub').textContent = t.orders ? `ชำระแล้ว ${money(t.paid)}` : '';
+  $('kOrders').textContent = t.orders.toLocaleString('th-TH');
+  $('kItems').textContent = t.items.toLocaleString('th-TH');
+  $('kAvg').textContent = money(t.avg);
+  $('paidLine').innerHTML = t.orders
+    ? `<span>💳 ชำระแล้ว <b>${money(t.paid)}</b></span><span>⏳ ค้างชำระ <b>${money(t.unpaid)}</b></span>`
+    : '';
+
+  $('chartTitle').textContent = {hour:'ยอดขายรายชั่วโมง', day:'ยอดขายรายวัน', month:'ยอดขายรายเดือน'}[a.seriesKind];
+  if(!a.list.length || !a.series.length){
+    $('chart').innerHTML = '<div class="empty">ยังไม่มียอดขายในช่วงนี้</div>';
+  } else {
+    const max = Math.max(1, ...a.series.map(s=>s.value));
+    $('chart').innerHTML = '<div class="bars">' + a.series.map(s=>`
+      <div class="bar-col" title="${esc(s.title)}">
+        <div class="bar-val">${s.value?compact(s.value):''}</div>
+        <div class="bar-track"><div class="bar" style="height:${(s.value/max*100).toFixed(1)}%;min-height:${s.value?2:0}px"></div></div>
+        <div class="bar-lbl">${esc(s.label)}</div>
+      </div>`).join('') + '</div>';
+  }
+
+  renderProducts(a);
+  renderCats(a);
+  renderOrders(a);
+}
+
+function barRows(rows, valueKey, maxVal, withRank){
+  return rows.map((r,i)=>`
+    <div class="row">
+      ${withRank?`<div class="rank">${i+1}</div>`:''}
+      <div class="r-main">
+        <div class="r-name" title="${esc(r.name)}">${esc(r.name)}</div>
+        <div class="r-bar"><i style="width:${maxVal?(r[valueKey]/maxVal*100).toFixed(1):0}%"></i></div>
+      </div>
+      <div class="r-num"><div class="r-qty">×${r.qty.toLocaleString('th-TH')}</div><div class="r-sales">${money(r.sales)}</div></div>
+    </div>`).join('');
+}
+function sortRows(rows){
+  const k = sortBy;
+  return [...rows].sort((a,b)=>b[k]-a[k] || b.sales-a.sales || b.qty-a.qty);
+}
+function renderProducts(a){
+  if(!a.products.length){ $('products').innerHTML='<div class="empty">ไม่มีข้อมูล</div>'; return; }
+  const rows = sortRows(a.products);
+  $('products').innerHTML = barRows(rows, sortBy, rows[0][sortBy], true);
+}
+function renderCats(a){
+  if(!a.cats.length){ $('cats').innerHTML='<div class="empty">ไม่มีข้อมูล</div>'; return; }
+  const rows = [...a.cats].sort((x,y)=>y.sales-x.sales || y.qty-x.qty);
+  $('cats').innerHTML = barRows(rows, 'sales', Math.max(...rows.map(r=>r.sales)), false);
+}
+function renderOrders(a){
+  if(!a.list.length){ $('orders').innerHTML='<div class="empty">ไม่มีออเดอร์ในช่วงนี้</div>'; return; }
+  const LIMIT = 300;
+  const shown = a.list.slice(0,LIMIT);
+  $('orders').innerHTML = shown.map(o=>{
+    const d = new Date(o.createdAt);
+    const items = Array.isArray(o.items) ? o.items : [];
+    return `<div class="o-row">
+      <div class="o-time">${d.getDate()}/${d.getMonth()+1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</div>
+      <div class="o-table">โต๊ะ ${esc(o.table)}</div>
+      <div class="o-items">${items.map(i=>`<div>${esc(i.name)}</div>`).join('')}</div>
+      <div class="o-total">${money(o._total)}</div>
+      <span class="st ${STATUS_CLS[o.status]||'w'}">${esc(o.status||'รอดำเนินการ')}</span>
+    </div>`;
+  }).join('') + (a.list.length>LIMIT ? `<div class="note">แสดง ${LIMIT} ออเดอร์ล่าสุดจากทั้งหมด ${a.list.length} — ดาวน์โหลด CSV เพื่อดูทั้งหมด</div>` : '');
+}
+
+// ---------- CSV export ----------
+function cell(v){
+  let s = String(v==null?'':v);
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;           // กัน formula injection ใน Excel
+  return '"' + s.replace(/"/g,'""') + '"';
+}
+function download(name, rows){
+  const csv = '\uFEFF' + rows.map(r=>r.join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+const stamp = () => { const r=getRange(); return `${toInput(r.from)}_${toInput(addDays(r.to,-1))}`; };
+
+window.exportOrders = function(){
+  if(!current || !current.list.length){ alert('ไม่มีออเดอร์ในช่วงนี้ครับ'); return; }
+  const rows = [['วันที่','เวลา','โต๊ะ','รายการ','ยอดรวม','สถานะ'].map(cell)];
+  current.list.forEach(o=>{
+    const d = new Date(o.createdAt);
+    const items = (Array.isArray(o.items)?o.items:[]).map(i=>i.name).join(' | ');
+    rows.push([cell(toInput(d)), cell(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`), cell(o.table), cell(items), o._total, cell(o.status)]);
+  });
+  download(`orders_${stamp()}.csv`, rows);
+};
+window.exportProducts = function(){
+  if(!current || !current.products.length){ alert('ไม่มีข้อมูลสินค้าในช่วงนี้ครับ'); return; }
+  const rows = [['สินค้า','หมวดหมู่','จำนวน','ยอดขาย'].map(cell)];
+  sortRows(current.products).forEach(p=>rows.push([cell(p.name), cell(p.cat||''), p.qty, p.sales]));
+  download(`products_${stamp()}.csv`, rows);
+};
+
+// ---------- events ----------
+$('ranges').addEventListener('click', e=>{
+  const b = e.target.closest('.r-btn'); if(!b) return;
+  range = b.dataset.r;
+  document.querySelectorAll('.r-btn').forEach(x=>x.classList.toggle('on', x===b));
+  $('customRange').hidden = range!=='custom';
+  render();
+});
+document.querySelectorAll('.s-btn').forEach(b=>b.addEventListener('click', ()=>{
+  sortBy = b.dataset.s;
+  document.querySelectorAll('.s-btn').forEach(x=>x.classList.toggle('on', x===b));
+  if(current){ renderProducts(current); }
+}));
+$('dFrom').addEventListener('change', render);
+$('dTo').addEventListener('change', render);
+$('dFrom').value = $('dTo').value = toInput(new Date());
+
+// ---------- live data ----------
+onValue(ref(db,'orders'), s=>{ orders = Object.entries(s.val()||{}).map(([id,v])=>({id,...v})); render(); });
+onValue(ref(db,'menu'), s=>{ menu = s.val()||{}; render(); });
+onValue(ref(db,'categories'), s=>{ categories = s.val()||{}; render(); });
+</script>
+</body>
+</html>
