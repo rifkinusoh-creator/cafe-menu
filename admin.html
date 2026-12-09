@@ -16,6 +16,17 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .import-btn-hdr{background:var(--bg);color:var(--brand);border:1.5px solid #b7dfc9;border-radius:10px;padding:8px 16px;font-family:'Noto Sans Thai',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;}
 .hdr-btns{display:flex;gap:8px;}
 
+/* CATEGORIES */
+.cat-list{display:flex;flex-direction:column;gap:8px;margin-bottom:26px;}
+.cat-row{background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px;}
+.cat-emoji{font-size:1.4rem;width:34px;text-align:center;flex-shrink:0;}
+.cat-info{flex:1;min-width:0;}
+.cat-name{font-size:.9rem;font-weight:600;}
+.cat-count{font-size:.68rem;color:var(--muted);margin-top:1px;}
+.cat-actions{display:flex;gap:5px;flex-shrink:0;}
+.i-move{background:var(--bg);color:var(--muted);border:1.5px solid var(--border);padding:6px 9px;}
+.i-move:disabled{opacity:.3;cursor:not-allowed;}
+
 /* IMPORT MODAL */
 .import-modal{background:var(--white);border-radius:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;}
 .drop-zone{border:2px dashed var(--border);border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);}
@@ -92,22 +103,6 @@ select.form-input{cursor:pointer;}
 
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:#fff;padding:10px 24px;border-radius:20px;font-size:.85rem;font-weight:600;transition:transform .3s;z-index:999;white-space:nowrap;}
 .toast.show{transform:translateX(-50%) translateY(0);}
-
-/* TABLE QR */
-.qr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
-.qr-card{border:1.5px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;background:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;}
-.qr-brand{font-family:'Noto Serif Thai',serif;font-size:.95rem;font-weight:700;color:var(--brand);}
-.qr-box{padding:6px;background:#fff;line-height:0;}
-.qr-tname{font-size:1.15rem;font-weight:700;}
-.qr-hint{font-size:.72rem;color:var(--muted);margin-bottom:4px;}
-.qr-warn{background:#fff8e7;border:1.5px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 12px;font-size:.78rem;line-height:1.5;margin-bottom:12px;display:none;}
-@media print{
-  body>*:not(#qrOverlay){display:none!important;}
-  #qrOverlay{position:static!important;display:block!important;opacity:1!important;background:none!important;backdrop-filter:none!important;padding:0!important;}
-  #qrOverlay .modal{max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;border-radius:0!important;}
-  .qr-noprint{display:none!important;}
-  .qr-card{break-inside:avoid;page-break-inside:avoid;}
-}
 .loading{text-align:center;padding:40px;color:var(--muted);}
 .empty{text-align:center;padding:40px;color:var(--muted);}
 </style>
@@ -134,6 +129,7 @@ select.form-input{cursor:pointer;}
       <div class="drop-icon">📄</div>
       <div class="drop-txt">คลิกหรือลากไฟล์ <strong>CSV / Excel</strong> มาวางได้เลย</div>
       <div class="drop-sub">รองรับ .csv และ .xlsx</div>
+      <div class="drop-sub" id="catHint"></div>
       <button class="template-btn" onclick="event.stopPropagation();downloadTemplate()">⬇️ โหลด template CSV</button>
     </div>
     <input type="file" id="csvFile" accept=".csv,.xlsx" style="display:none" onchange="handleFile(this.files[0])">
@@ -172,26 +168,6 @@ select.form-input{cursor:pointer;}
     <div id="ppStatus" style="margin-top:10px;font-size:.75rem;color:var(--muted);"></div>
   </div>
 
-  <!-- MANAGE TABLES -->
-  <div class="section-title" style="margin-bottom:14px;">🪑 จัดการโต๊ะ</div>
-  <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
-    <div style="display:flex;gap:10px;margin-bottom:12px;">
-      <input class="form-input" id="newTable" placeholder="ชื่อ/เลขโต๊ะ เช่น 9 หรือ A1" maxlength="10">
-      <button class="add-btn-hdr" onclick="addTable()" style="white-space:nowrap;">+ เพิ่มโต๊ะ</button>
-    </div>
-    <div class="opt-chips-edit" id="tableChips"></div>
-
-    <div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--border);">
-      <div class="form-label">ลิงก์หน้าสั่งอาหาร (ใช้สร้าง QR)</div>
-      <div style="display:flex;gap:10px;">
-        <input class="form-input" id="baseUrl" type="url" placeholder="https://โดเมนของคุณ/index.html">
-        <button class="add-btn-hdr" onclick="saveBaseUrl()" style="white-space:nowrap;">บันทึก</button>
-      </div>
-      <div style="font-size:.72rem;color:var(--muted);margin-top:6px;">QR ของแต่ละโต๊ะจะเป็นลิงก์นี้ตามด้วย ?table=ชื่อโต๊ะ</div>
-      <button class="import-btn-hdr" onclick="openQr()" style="margin-top:12px;">🔳 สร้าง QR ทุกโต๊ะ</button>
-    </div>
-  </div>
-
   <!-- MOVE TABLE SECTION -->
   <div class="section-title" style="margin-bottom:14px;">🪑 ย้ายโต๊ะ</div>
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
@@ -217,6 +193,13 @@ select.form-input{cursor:pointer;}
     <div id="movePreview" style="margin-top:12px;font-size:.78rem;color:var(--muted);"></div>
   </div>
 
+  <!-- CATEGORIES -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div class="section-title" style="margin:0;flex:1;">📂 หมวดหมู่สินค้า</div>
+    <button class="add-btn-hdr" style="margin-left:12px;white-space:nowrap;" onclick="openCatModal()">+ เพิ่มหมวด</button>
+  </div>
+  <div class="cat-list" id="catList"><div class="loading">กำลังโหลด...</div></div>
+
   <div class="section-title">เมนูทั้งหมด</div>
   <div class="menu-list" id="menuList"><div class="loading">กำลังโหลด...</div></div>
 </div>
@@ -240,13 +223,7 @@ select.form-input{cursor:pointer;}
       </div>
       <div class="form-group">
         <label class="form-label">หมวดหมู่</label>
-        <select class="form-input" id="f-cat">
-          <option value="coffee">☕ กาแฟ</option>
-          <option value="tea">🍵 ชา</option>
-          <option value="smoothie">🥤 สมูทตี้</option>
-          <option value="food">🍽️ อาหาร</option>
-          <option value="dessert">🍰 ของหวาน</option>
-        </select>
+        <select class="form-input" id="f-cat"></select>
       </div>
     </div>
     <div class="form-group">
@@ -270,15 +247,35 @@ select.form-input{cursor:pointer;}
   </div>
 </div>
 
-<!-- TABLE QR MODAL -->
-<div class="overlay" id="qrOverlay">
-  <div class="modal" style="max-width:560px;">
-    <div class="modal-title qr-noprint">🔳 QR Code โต๊ะ</div>
-    <div class="qr-warn qr-noprint" id="qrWarn">⚠️ ลิงก์ตอนนี้เป็นไฟล์ในเครื่องหรือ localhost ลูกค้าสแกนแล้วจะเปิดไม่ได้ กรุณาใส่ลิงก์เว็บจริงในช่อง "ลิงก์หน้าสั่งอาหาร" แล้วกดบันทึกก่อนพิมพ์</div>
-    <div class="qr-grid" id="qrGrid"></div>
-    <div class="modal-actions qr-noprint">
-      <button class="m-cancel" onclick="closeQr()">ปิด</button>
-      <button class="m-save" onclick="window.print()">🖨️ พิมพ์</button>
+<!-- CATEGORY ADD/EDIT MODAL -->
+<div class="overlay" id="catOverlay">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-title" id="catModalTitle">เพิ่มหมวดหมู่</div>
+    <div class="form-row" style="grid-template-columns:90px 1fr;">
+      <div class="form-group">
+        <label class="form-label">ไอคอน</label>
+        <input class="form-input" id="cat-emoji" placeholder="☕" maxlength="8" style="text-align:center;font-size:1.2rem;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อหมวด</label>
+        <input class="form-input" id="cat-name" placeholder="เช่น กาแฟ">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closeCatModal()">ยกเลิก</button>
+      <button class="m-save" onclick="saveCat()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORY DELETE MODAL -->
+<div class="overlay" id="catDelOverlay">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-title">ลบหมวดหมู่</div>
+    <div id="catDelBody" style="font-size:.85rem;line-height:1.7;"></div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closeCatDelete()">ยกเลิก</button>
+      <button class="m-save" id="catDelBtn" style="background:var(--red);" onclick="confirmDeleteCat()">ลบหมวดหมู่</button>
     </div>
   </div>
 </div>
@@ -299,8 +296,170 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const catLabel = {coffee:'☕ กาแฟ',tea:'🍵 ชา',smoothie:'🥤 สมูทตี้',food:'🍽️ อาหาร',dessert:'🍰 ของหวาน'};
-const catEmoji = {coffee:'☕',tea:'🍵',smoothie:'🥤',food:'🍽️',dessert:'🍰'};
+const DEFAULT_CATS = [
+  {key:'coffee',name:'กาแฟ',emoji:'☕'},
+  {key:'tea',name:'ชา',emoji:'🍵'},
+  {key:'smoothie',name:'สมูทตี้',emoji:'🥤'},
+  {key:'food',name:'อาหาร',emoji:'🍽️'},
+  {key:'dessert',name:'ของหวาน',emoji:'🍰'}
+];
+let categories = {};
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sortedCats(){
+  return Object.entries(categories).map(([key,v])=>({key,...v})).sort((a,b)=>(a.order||0)-(b.order||0));
+}
+function catEmojiOf(key){ return (categories[key]&&categories[key].emoji) || '🍽️'; }
+function catLabelOf(key){
+  const c=categories[key];
+  return c ? `${c.emoji||''} ${c.name}`.trim() : (key||'');
+}
+function catCount(key){ return Object.values(menuData).filter(m=>m.category===key).length; }
+
+// โหลดหมวดหมู่จาก Firebase (ครั้งแรกที่ยังไม่มีข้อมูล จะสร้างหมวดเริ่มต้น 5 หมวดให้)
+let catSeedChecked = false;
+onValue(ref(db,'categories'), async snap=>{
+  categories = snap.val()||{};
+  if(!Object.keys(categories).length && !catSeedChecked){
+    catSeedChecked = true;
+    try{
+      const flag = await get(ref(db,'settings/categoriesSeeded'));
+      if(!flag.val()){
+        const seed = {};
+        DEFAULT_CATS.forEach((c,i)=>{ seed[c.key]={name:c.name,emoji:c.emoji,order:i+1}; });
+        await set(ref(db,'categories'), seed);
+        await set(ref(db,'settings/categoriesSeeded'), true);
+        return;
+      }
+    }catch(e){ console.error(e); }
+  }
+  renderCatList(); fillCatSelect(); renderMenuList(); updateCatHint();
+});
+
+function renderCatList(){
+  const list=document.getElementById('catList');
+  const cats=sortedCats();
+  if(!cats.length){
+    list.innerHTML='<div class="empty">ยังไม่มีหมวดหมู่ กด "+ เพิ่มหมวด" ได้เลยครับ</div>';
+    return;
+  }
+  list.innerHTML=cats.map((c,i)=>`
+    <div class="cat-row">
+      <div class="cat-emoji">${esc(c.emoji||'🍽️')}</div>
+      <div class="cat-info">
+        <div class="cat-name">${esc(c.name)}</div>
+        <div class="cat-count">${catCount(c.key)} เมนู</div>
+      </div>
+      <div class="cat-actions">
+        <button class="i-btn i-move" ${i===0?'disabled':''} onclick="moveCat('${c.key}',-1)">▲</button>
+        <button class="i-btn i-move" ${i===cats.length-1?'disabled':''} onclick="moveCat('${c.key}',1)">▼</button>
+        <button class="i-btn i-edit" onclick="openCatModal('${c.key}')">✏️</button>
+        <button class="i-btn i-del" onclick="openCatDelete('${c.key}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function fillCatSelect(selected){
+  const sel=document.getElementById('f-cat');
+  const cur = selected!=null ? selected : sel.value;
+  let opts = sortedCats().map(c=>`<option value="${esc(c.key)}">${esc(c.emoji||'')} ${esc(c.name)}</option>`).join('');
+  if(cur && !categories[cur]) opts += `<option value="${esc(cur)}">${esc(cur)} (ไม่มีในรายการ)</option>`;
+  sel.innerHTML = opts;
+  if(cur) sel.value = cur;
+}
+
+function updateCatHint(){
+  const el=document.getElementById('catHint');
+  if(!el) return;
+  const names=sortedCats().map(c=>c.name).join(' / ');
+  el.textContent = names ? `หมวดหมู่ที่ใช้ได้ในคอลัมน์ category: ${names}` : '';
+}
+
+let editCatKey=null;
+window.openCatModal = function(key){
+  editCatKey = key||null;
+  const c = key ? categories[key] : null;
+  document.getElementById('catModalTitle').textContent = key ? 'แก้ไขหมวดหมู่' : 'เพิ่มหมวดหมู่';
+  document.getElementById('cat-emoji').value = c ? (c.emoji||'') : '';
+  document.getElementById('cat-name').value = c ? c.name : '';
+  document.getElementById('catOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('cat-name').focus(),200);
+};
+window.closeCatModal = function(){ document.getElementById('catOverlay').classList.remove('open'); };
+
+window.saveCat = async function(){
+  const name=document.getElementById('cat-name').value.trim();
+  const emoji=document.getElementById('cat-emoji').value.replace(/["'<>&\\]/g,'').trim() || '🍽️';
+  if(!name){ alert('กรุณากรอกชื่อหมวดหมู่ครับ'); return; }
+  const dup=sortedCats().some(c=>c.key!==editCatKey && String(c.name).trim().toLowerCase()===name.toLowerCase());
+  if(dup){ alert('มีหมวดหมู่ชื่อนี้อยู่แล้วครับ'); return; }
+  try{
+    if(editCatKey){
+      await update(ref(db,`categories/${editCatKey}`),{name,emoji});
+      showToast('แก้ไขหมวดหมู่แล้ว ✓');
+    } else {
+      const maxOrder=Math.max(0,...sortedCats().map(c=>c.order||0));
+      await push(ref(db,'categories'),{name,emoji,order:maxOrder+1});
+      showToast('เพิ่มหมวดหมู่แล้ว ✓');
+    }
+    closeCatModal();
+  }catch(e){ alert('บันทึกไม่สำเร็จ: '+e.message); }
+};
+
+window.moveCat = async function(key,d){
+  const cats=sortedCats();
+  const i=cats.findIndex(c=>c.key===key), j=i+d;
+  if(i<0||j<0||j>=cats.length) return;
+  const updates={};
+  cats.forEach((c,idx)=>{ updates[`${c.key}/order`]=idx+1; });
+  updates[`${cats[i].key}/order`]=j+1;
+  updates[`${cats[j].key}/order`]=i+1;
+  try{ await update(ref(db,'categories'),updates); }
+  catch(e){ alert('จัดลำดับไม่สำเร็จ: '+e.message); }
+};
+
+let delCatKey=null;
+window.openCatDelete = function(key){
+  delCatKey=key;
+  const c=categories[key]; if(!c) return;
+  const n=catCount(key);
+  const others=sortedCats().filter(x=>x.key!==key);
+  const body=document.getElementById('catDelBody');
+  const btn=document.getElementById('catDelBtn');
+  btn.style.display='';
+  if(n===0){
+    body.innerHTML=`ลบหมวด <b>${esc(c.emoji||'')} ${esc(c.name)}</b> ใช่ไหมครับ?`;
+  } else if(!others.length){
+    body.innerHTML=`หมวด <b>${esc(c.name)}</b> มี ${n} เมนู และยังไม่มีหมวดอื่นให้ย้ายเมนูไป<br>กรุณาเพิ่มหมวดใหม่ก่อน แล้วค่อยลบหมวดนี้ครับ`;
+    btn.style.display='none';
+  } else {
+    body.innerHTML=`หมวด <b>${esc(c.emoji||'')} ${esc(c.name)}</b> มี <b>${n} เมนู</b><br>เมื่อลบ ระบบจะย้ายเมนูเหล่านั้นไปหมวด:
+      <select class="form-input" id="delMoveTo" style="margin-top:8px;">
+        ${others.map(o=>`<option value="${esc(o.key)}">${esc(o.emoji||'')} ${esc(o.name)}</option>`).join('')}
+      </select>`;
+  }
+  document.getElementById('catDelOverlay').classList.add('open');
+};
+window.closeCatDelete = function(){ document.getElementById('catDelOverlay').classList.remove('open'); delCatKey=null; };
+
+window.confirmDeleteCat = async function(){
+  const key=delCatKey; if(!key) return;
+  const items=Object.entries(menuData).filter(([,m])=>m.category===key);
+  const sel=document.getElementById('delMoveTo');
+  try{
+    if(items.length){
+      const target=sel&&sel.value;
+      if(!target){ alert('กรุณาเลือกหมวดที่จะย้ายเมนูไปครับ'); return; }
+      const updates={};
+      items.forEach(([id])=>{ updates[`${id}/category`]=target; });
+      await update(ref(db,'menu'),updates);
+    }
+    await remove(ref(db,`categories/${key}`));
+    closeCatDelete();
+    showToast('ลบหมวดหมู่แล้ว ✓');
+  }catch(e){ alert('ลบไม่สำเร็จ: '+e.message); }
+};
+document.getElementById('catOverlay').addEventListener('click',e=>{ if(e.target.id==='catOverlay') closeCatModal(); });
+document.getElementById('catDelOverlay').addEventListener('click',e=>{ if(e.target.id==='catDelOverlay') closeCatDelete(); });
 
 let menuData = {};
 let editId = null;
@@ -324,156 +483,14 @@ window.savePromptPay = async function(){
   showToast('บันทึกเบอร์ PromptPay แล้ว ✓');
 };
 
-// TABLES — stored in Firebase at settings/tables
-let tables = [];
-const DEFAULT_TABLES = ['1','2','3','4','5','6','7','8'];
-
-onValue(ref(db,'settings/tables'), snap=>{
-  const v = snap.val();
-  tables = v ? Object.keys(v) : [];
-  tables.sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
-  renderTables();
-});
-
-function renderTables(){
-  document.getElementById('tableChips').innerHTML = tables.length
-    ? tables.map(t=>`<div class="opt-chip-edit">โต๊ะ ${t}
-        <button class="del-chip" style="color:var(--brand);font-weight:600;" onclick="openQr('${t}')">QR</button>
-        <button class="del-chip" onclick="removeTable('${t}')">✕</button></div>`).join('')
-    : `<button class="add-choice-btn" onclick="seedTables()">สร้างโต๊ะเริ่มต้น 1-8</button>`;
+// populate table dropdowns
+for(let i=1;i<=8;i++){
   ['moveFrom','moveTo'].forEach(id=>{
-    const sel = document.getElementById(id);
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">เลือกโต๊ะ</option>' +
-      tables.map(t=>`<option value="${t}">โต๊ะ ${t}</option>`).join('');
-    sel.value = cur;
+    const opt=document.createElement('option');
+    opt.value=i; opt.textContent=`โต๊ะ ${i}`;
+    document.getElementById(id).appendChild(opt);
   });
 }
-
-window.seedTables = async function(){
-  const o = {}; DEFAULT_TABLES.forEach(t=>o[t]=true);
-  await set(ref(db,'settings/tables'), o);
-};
-
-window.addTable = async function(){
-  const inp = document.getElementById('newTable');
-  const name = inp.value.trim();
-  if(!name) return;
-  if(/[.$#\[\]\/'"\\<>&]/.test(name)){ alert('ห้ามใช้อักขระ . $ # [ ] / \' " \\ < > &'); return; }
-  if(tables.includes(name)){ alert('มีโต๊ะนี้อยู่แล้วครับ'); return; }
-  await set(ref(db,`settings/tables/${name}`), true);
-  inp.value = '';
-  showToast(`เพิ่มโต๊ะ ${name} แล้ว ✓`);
-};
-
-window.removeTable = async function(name){
-  const hasOpen = Object.values(allOrders)
-    .some(o=>String(o.table)===name && o.status!=='ชำระแล้ว');
-  if(hasOpen){ alert(`โต๊ะ ${name} ยังมีออเดอร์ค้างชำระ ลบไม่ได้ครับ`); return; }
-  if(!confirm(`ลบโต๊ะ ${name} ใช่ไหมครับ?`)) return;
-  await remove(ref(db,`settings/tables/${name}`));
-  showToast(`ลบโต๊ะ ${name} แล้ว`);
-};
-
-// TABLE QR CODES
-let baseUrl = '';
-const defaultBase = () => new URL('index.html', location.href).href;
-
-onValue(ref(db,'settings/baseUrl'), snap=>{
-  baseUrl = snap.val() || '';
-  document.getElementById('baseUrl').value = baseUrl || defaultBase();
-  if(document.getElementById('qrOverlay').classList.contains('open')) renderQr();
-});
-
-window.saveBaseUrl = async function(){
-  const v = document.getElementById('baseUrl').value.trim();
-  try{ new URL(v); }catch(e){ alert('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://'); return; }
-  await set(ref(db,'settings/baseUrl'), v);
-  showToast('บันทึกลิงก์แล้ว ✓');
-};
-
-function tableUrl(t){
-  const u = new URL(baseUrl || defaultBase());
-  u.searchParams.set('table', t);
-  return u.toString();
-}
-
-let qrTargets = [];
-
-window.openQr = async function(name){
-  qrTargets = name ? [name] : [...tables];
-  if(!qrTargets.length){ alert('ยังไม่มีโต๊ะครับ'); return; }
-  document.getElementById('qrOverlay').classList.add('open');
-  await renderQr();
-};
-
-window.closeQr = function(){
-  document.getElementById('qrOverlay').classList.remove('open');
-};
-
-document.getElementById('qrOverlay').addEventListener('click',e=>{
-  if(e.target.id==='qrOverlay') closeQr();
-});
-
-async function loadQrLib(){
-  if(window.QRCode) return;
-  await new Promise((res,rej)=>{
-    const s=document.createElement('script');
-    s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-    s.onload=res; s.onerror=rej; document.head.appendChild(s);
-  });
-}
-
-async function renderQr(){
-  const grid = document.getElementById('qrGrid');
-  try{ await loadQrLib(); }
-  catch(e){ grid.innerHTML='<div class="empty">โหลดไลบรารี QR ไม่สำเร็จ ลองใหม่อีกครั้งครับ</div>'; return; }
-
-  const base = baseUrl || defaultBase();
-  document.getElementById('qrWarn').style.display =
-    (base.startsWith('file:') || /localhost|127\.0\.0\.1/.test(base)) ? 'block' : 'none';
-
-  grid.innerHTML = qrTargets.map((t,i)=>`
-    <div class="qr-card">
-      <div class="qr-brand">Baan Café</div>
-      <div class="qr-box" id="qrbox-${i}"></div>
-      <div class="qr-tname">โต๊ะ ${t}</div>
-      <div class="qr-hint">สแกนเพื่อสั่งอาหาร</div>
-      <button class="i-btn i-edit qr-noprint" onclick="downloadQr(${i})">⬇️ ดาวน์โหลด PNG</button>
-    </div>`).join('');
-
-  qrTargets.forEach((t,i)=>{
-    new QRCode(document.getElementById(`qrbox-${i}`),{
-      text: tableUrl(t), width:180, height:180,
-      colorDark:'#18120a', colorLight:'#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
-    });
-  });
-}
-
-window.downloadQr = async function(i){
-  const t = qrTargets[i];
-  const src = document.querySelector(`#qrbox-${i} canvas`);
-  if(!src) return;
-  try{ await document.fonts.load('700 30px "Noto Sans Thai"'); }catch(e){}
-  const W=480, H=620;
-  const c = document.createElement('canvas'); c.width=W; c.height=H;
-  const x = c.getContext('2d');
-  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-  x.textAlign='center';
-  x.fillStyle='#2d6a4f'; x.font='700 36px "Noto Sans Thai",sans-serif';
-  x.fillText('Baan Café', W/2, 64);
-  x.imageSmoothingEnabled=false;
-  x.drawImage(src, 60, 100, 360, 360);
-  x.fillStyle='#18120a'; x.font='700 44px "Noto Sans Thai",sans-serif';
-  x.fillText(`โต๊ะ ${t}`, W/2, 525);
-  x.fillStyle='#9e8f82'; x.font='400 24px "Noto Sans Thai",sans-serif';
-  x.fillText('สแกนเพื่อสั่งอาหาร', W/2, 570);
-  const a = document.createElement('a');
-  a.href = c.toDataURL('image/png');
-  a.download = `qr-table-${t}.png`;
-  a.click();
-};
 
 // listen orders for move table preview
 onValue(ref(db,'orders'), snap=>{
@@ -556,6 +573,7 @@ window.moveTable = async function(){
 onValue(ref(db,'menu'), snap=>{
   menuData = snap.val()||{};
   renderMenuList();
+  renderCatList();
 });
 
 function renderMenuList(){
@@ -565,13 +583,13 @@ function renderMenuList(){
   list.innerHTML = items.map(([id,item])=>{
     const opts = item.options ? Object.values(item.options).map(g=>g.label).join(', ') : '';
     const img = item.image
-      ? `<img class="item-img" src="${item.image}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmoji[item.category]||'🍽️'}';">`
-      : `<div class="item-img">${catEmoji[item.category]||'🍽️'}</div>`;
+      ? `<img class="item-img" src="${item.image}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
+      : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
     return `<div class="menu-item${item.soldOut?' sold':''}">
       ${img}
       <div class="item-info">
         <div class="item-name">${item.name}</div>
-        <div class="item-cat">${catLabel[item.category]||item.category||''}</div>
+        <div class="item-cat">${esc(catLabelOf(item.category))}</div>
         <div class="item-price">฿${item.price}</div>
         ${opts?`<div class="item-opts">ตัวเลือก: ${opts}</div>`:''}
       </div>
@@ -591,7 +609,7 @@ window.openAddModal = function(){
   document.getElementById('f-name').value='';
   document.getElementById('f-desc').value='';
   document.getElementById('f-price').value='';
-  document.getElementById('f-cat').value='coffee';
+  fillCatSelect((sortedCats()[0]||{}).key);
   document.getElementById('f-image').value='';
   renderOptGroups();
   document.getElementById('editOverlay').classList.add('open');
@@ -604,7 +622,7 @@ window.openEdit = function(id){
   document.getElementById('f-name').value=item.name||'';
   document.getElementById('f-desc').value=item.desc||'';
   document.getElementById('f-price').value=item.price||'';
-  document.getElementById('f-cat').value=item.category||'coffee';
+  fillCatSelect(item.category);
   document.getElementById('f-image').value=item.image||'';
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
@@ -672,6 +690,7 @@ window.saveItem = async function(){
   const name=document.getElementById('f-name').value.trim();
   const price=parseInt(document.getElementById('f-price').value);
   if(!name||isNaN(price)){alert('กรุณากรอกชื่อและราคาครับ');return;}
+  if(!document.getElementById('f-cat').value){alert('กรุณาเลือกหมวดหมู่ก่อนครับ (เพิ่มหมวดได้ที่ส่วน หมวดหมู่สินค้า)');return;}
   const data={
     name, price,
     desc:document.getElementById('f-desc').value.trim(),
@@ -749,7 +768,10 @@ window.resetImport = function(){
 };
 
 window.downloadTemplate = function(){
-  const csv = 'name,price,category,desc,image\nAmericano,55,coffee,กาแฟดำเข้มข้น,\nLatte,75,coffee,กาแฟนมสด,\nชาไทย,55,tea,ชาไทยต้นตำรับ,\n';
+  const cats=sortedCats();
+  const c1=(cats[0]||{}).name||'กาแฟ';
+  const c2=(cats[1]||cats[0]||{}).name||'ชา';
+  const csv = `name,price,category,desc,image\nAmericano,55,"${c1}",กาแฟดำเข้มข้น,\nLatte,75,"${c1}",กาแฟนมสด,\nชาไทย,55,"${c2}",ชาไทยต้นตำรับ,\n`;
   const a=document.createElement('a');
   a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
   a.download='baan-cafe-menu-template.csv'; a.click();
@@ -786,16 +808,26 @@ window.handleFile = async function(file){
   }
 };
 
-const validCats=['coffee','tea','smoothie','food','dessert'];
+function resolveCat(raw){
+  const r=String(raw||'').trim().toLowerCase();
+  const cats=sortedCats();
+  if(!r) return cats[0] ? cats[0].key : '';
+  for(const c of cats){
+    if(c.key.toLowerCase()===r || String(c.name).trim().toLowerCase()===r) return c.key;
+  }
+  return '';
+}
 function parseRows(data){
   parsedRows=data.map((r,i)=>{
     const name=r.name||r['ชื่อ']||r['ชื่อเมนู']||'';
     const price=parseFloat(r.price||r['ราคา']||0);
-    const category=(r.category||r['หมวดหมู่']||'coffee').toLowerCase().trim();
+    const rawCat=(r.category||r['หมวดหมู่']||'');
+    const category=resolveCat(rawCat);
     const desc=r.desc||r['คำอธิบาย']||r.description||'';
     const image=r.image||r['รูปภาพ']||'';
-    const valid=!!name && !isNaN(price) && price>0 && validCats.includes(category);
-    return {name,price,category,desc,image,valid};
+    const valid=!!name && !isNaN(price) && price>0 && !!category;
+    const reason=!category?'ไม่พบหมวดหมู่':'ข้อมูลไม่ครบ';
+    return {name,price,category,rawCat,desc,image,valid,reason};
   }).filter(r=>r.name);
 
   const ok=parsedRows.filter(r=>r.valid).length;
@@ -805,9 +837,9 @@ function parseRows(data){
       <td>${i+1}</td>
       <td>${r.name}</td>
       <td>฿${r.price}</td>
-      <td>${r.category}</td>
+      <td>${r.category?esc(catLabelOf(r.category)):esc(r.rawCat)}</td>
       <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.desc}</td>
-      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ ข้อมูลไม่ครบ'}</td>
+      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ '+r.reason}</td>
     </tr>`).join('');
   document.getElementById('importCount').textContent=
     `พร้อม import ${ok} รายการ${err?` · ข้ามที่มีปัญหา ${err} รายการ`:''}`;

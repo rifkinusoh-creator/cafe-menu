@@ -247,8 +247,22 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const catEmoji = {coffee:'☕',tea:'🍵',smoothie:'🥤',food:'🍽️',dessert:'🍰'};
-const catLabel = {coffee:'กาแฟ',tea:'ชา',smoothie:'สมูทตี้',food:'อาหาร',dessert:'ของหวาน'};
+const DEFAULT_CATS = {
+  coffee:{name:'กาแฟ',emoji:'☕',order:1}, tea:{name:'ชา',emoji:'🍵',order:2},
+  smoothie:{name:'สมูทตี้',emoji:'🥤',order:3}, food:{name:'อาหาร',emoji:'🍽️',order:4},
+  dessert:{name:'ของหวาน',emoji:'🍰',order:5}
+};
+let categories = {};
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function catMap(){ return Object.keys(categories).length ? categories : DEFAULT_CATS; }
+function emojiOf(key){ const c=catMap()[key]; return (c&&c.emoji)||'🍽️'; }
+function labelOf(key){ const c=catMap()[key]; return (c&&c.name)||key||''; }
+function orderedCatKeys(keys){
+  const map=catMap();
+  const known=Object.keys(map).sort((a,b)=>(map[a].order||0)-(map[b].order||0)).filter(k=>keys.includes(k));
+  const unknown=keys.filter(k=>!map[k]);
+  return [...known,...unknown];
+}
 
 let menuData = {};
 let cart = []; // array of {item, selectedOptions, note, lineTotal}
@@ -334,6 +348,13 @@ document.getElementById('ohModal').addEventListener('click',e=>{
   if(e.target.id==='ohModal') document.getElementById('ohModal').classList.remove('open');
 });
 
+// Load categories from Firebase
+onValue(ref(db,'categories'), snap => {
+  categories = snap.val() || {};
+  buildTabs();
+  renderMenu();
+});
+
 // Load menu from Firebase
 onValue(ref(db,'menu'), snap => {
   menuData = snap.val() || {};
@@ -342,16 +363,20 @@ onValue(ref(db,'menu'), snap => {
 });
 
 function buildTabs(){
-  const cats = [...new Set(Object.values(menuData).map(m=>m.category).filter(Boolean))];
+  const present = [...new Set(Object.values(menuData).map(m=>m.category).filter(Boolean))];
+  const cats = orderedCatKeys(present);
+  if(currentCat!=='all' && !cats.includes(currentCat)) currentCat = 'all';
   const tabs = document.getElementById('tabs');
-  tabs.innerHTML = `<button class="tab on" onclick="filterCat('all',this)">ทั้งหมด</button>`;
-  cats.forEach(c=>{
+  tabs.innerHTML = '';
+  const mk = (key,label)=>{
     const btn = document.createElement('button');
-    btn.className = 'tab';
-    btn.textContent = (catEmoji[c]||'') + ' ' + (catLabel[c]||c);
-    btn.onclick = function(){ filterCat(c,this); };
+    btn.className = 'tab' + (currentCat===key ? ' on' : '');
+    btn.textContent = label;
+    btn.onclick = function(){ filterCat(key,this); };
     tabs.appendChild(btn);
-  });
+  };
+  mk('all','ทั้งหมด');
+  cats.forEach(c=>mk(c, (emojiOf(c)+' '+labelOf(c)).trim()));
 }
 
 window.filterCat = function(cat, btn){
@@ -366,19 +391,19 @@ function renderMenu(){
   const items = Object.entries(menuData).map(([id,v])=>({id,...v}))
     .filter(m => currentCat==='all' || m.category===currentCat);
   const cats = currentCat==='all'
-    ? [...new Set(items.map(m=>m.category).filter(Boolean))]
+    ? orderedCatKeys([...new Set(items.map(m=>m.category).filter(Boolean))])
     : [currentCat];
 
   let html = '';
   cats.forEach(cat=>{
     const ci = items.filter(m=>m.category===cat);
     if(!ci.length) return;
-    html += `<div class="cat-label">${catLabel[cat]||cat}</div><div class="grid">`;
+    html += `<div class="cat-label">${esc(labelOf(cat))}</div><div class="grid">`;
     ci.forEach(item=>{
       const inCart = cart.some(c=>c.item.id===item.id);
       const img = item.image
-        ? `<img class="card-img" src="${item.image}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${catEmoji[item.category]||'🍽️'}</div>'">`
-        : `<div class="card-ph">${catEmoji[item.category]||'🍽️'}</div>`;
+        ? `<img class="card-img" src="${item.image}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
+        : `<div class="card-ph">${emojiOf(item.category)}</div>`;
       html += `<div class="card${item.soldOut?' sold':''}">
         ${item.soldOut?'<div class="sold-tag">หมด</div>':''}
         ${img}
@@ -438,7 +463,7 @@ function renderOptionsModal(){
 
   const img = item.image
     ? `<img class="modal-img" src="${item.image}">`
-    : `<div class="modal-img-ph">${catEmoji[item.category]||'🍽️'}</div>`;
+    : `<div class="modal-img-ph">${emojiOf(item.category)}</div>`;
 
   let optsHtml = '';
   if(item.options){
