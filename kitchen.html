@@ -121,6 +121,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { requireStaff } from './staff-auth.js';
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -132,6 +133,8 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const statusCls = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
 let allOrders = [];
@@ -187,8 +190,8 @@ function renderOrders(){
     const itemsHtml = items.map(it=>`
       <div class="item-row">
         <span class="item-dot">●</span>
-        <span class="item-txt">${it.name}</span>
-        <span class="item-price">฿${it.price}</span>
+        <span class="item-txt">${esc(it.name)}</span>
+        <span class="item-price">฿${esc(it.price)}</span>
       </div>`).join('');
 
     let btns = '';
@@ -205,12 +208,12 @@ function renderOrders(){
 
     return `<div class="card ${cls}">
       <div class="c-head">
-        <div><div class="c-table">🪑 โต๊ะ ${o.table}</div><div class="c-time">⏰ ${time}</div></div>
-        <div class="badge-s ${cls}">${o.status}</div>
+        <div><div class="c-table">🪑 โต๊ะ ${esc(o.table)}</div><div class="c-time">⏰ ${time}</div></div>
+        <div class="badge-s ${cls}">${esc(o.status)}</div>
       </div>
       <div class="c-items">${itemsHtml}</div>
       <div class="c-foot">
-        <div class="c-total">฿${o.total}</div>
+        <div class="c-total">฿${esc(o.total)}</div>
         <div class="c-btns">${btns}</div>
       </div>
     </div>`;

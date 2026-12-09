@@ -285,6 +285,7 @@ select.form-input{cursor:pointer;}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { requireStaff } from './staff-auth.js';
 import { getDatabase, ref, onValue, set, update, remove, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -296,6 +297,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
 
 const DEFAULT_CATS = [
   {key:'coffee',name:'กาแฟ',emoji:'☕'},
@@ -531,14 +533,14 @@ function updateMovePreview(){
     html+=`<div style="background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;border-left:3px solid ${cls==='w'?'#ea580c':cls==='c'?'#2563eb':'#16a34a'};">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
         <span style="font-size:.75rem;font-weight:600;color:var(--text);">รอบที่ ${i+1} · ${time}</span>
-        <span style="font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:20px;background:${cls==='w'?'#fff7ed':cls==='c'?'#eff6ff':'#f0fdf4'};color:${cls==='w'?'#ea580c':cls==='c'?'#2563eb':'#16a34a'};">${icon} ${o.status}</span>
+        <span style="font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:20px;background:${cls==='w'?'#fff7ed':cls==='c'?'#eff6ff':'#f0fdf4'};color:${cls==='w'?'#ea580c':cls==='c'?'#2563eb':'#16a34a'};">${icon} ${esc(o.status)}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;">
         ${items.map(it=>`<div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text);">
-          <span>${it.name}</span><span style="color:var(--muted);">฿${it.price}</span>
+          <span>${esc(it.name)}</span><span style="color:var(--muted);">฿${esc(it.price)}</span>
         </div>`).join('')}
       </div>
-      <div style="text-align:right;font-size:.75rem;font-weight:700;color:var(--brand);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);">฿${o.total}</div>
+      <div style="text-align:right;font-size:.75rem;font-weight:700;color:var(--brand);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);">฿${esc(o.total)}</div>
     </div>`;
   });
 
@@ -584,15 +586,15 @@ function renderMenuList(){
   list.innerHTML = items.map(([id,item])=>{
     const opts = item.options ? Object.values(item.options).map(g=>g.label).join(', ') : '';
     const img = item.image
-      ? `<img class="item-img" src="${item.image}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
+      ? `<img class="item-img" src="${esc(item.image)}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
       : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
     return `<div class="menu-item${item.soldOut?' sold':''}">
       ${img}
       <div class="item-info">
-        <div class="item-name">${item.name}</div>
+        <div class="item-name">${esc(item.name)}</div>
         <div class="item-cat">${esc(catLabelOf(item.category))}</div>
-        <div class="item-price">฿${item.price}</div>
-        ${opts?`<div class="item-opts">ตัวเลือก: ${opts}</div>`:''}
+        <div class="item-price">฿${esc(item.price)}</div>
+        ${opts?`<div class="item-opts">ตัวเลือก: ${esc(opts)}</div>`:''}
       </div>
       <div class="item-actions">
         <button class="i-btn i-toggle" onclick="toggleSold('${id}',${!!item.soldOut})">${item.soldOut?'เปิดขาย':'หยุดขาย'}</button>
@@ -640,6 +642,8 @@ window.closeModal = function(){
   document.getElementById('editOverlay').classList.remove('open');
 };
 
+window.setGroupLabel = function(i,v){ if(optGroups[i]) optGroups[i].label = v; };
+
 window.addOptGroup = function(){
   optGroups.push({label:'',required:false,choices:[]});
   renderOptGroups();
@@ -670,12 +674,12 @@ function renderOptGroups(){
   wrap.innerHTML = optGroups.map((g,gi)=>`
     <div class="opt-group-item">
       <div class="opt-group-head">
-        <input class="choice-input" style="font-weight:600;" value="${g.label}" placeholder="ชื่อกลุ่ม เช่น ความหวาน" oninput="optGroups[${gi}].label=this.value">
+        <input class="choice-input" style="font-weight:600;" value="${esc(g.label)}" placeholder="ชื่อกลุ่ม เช่น ความหวาน" oninput="setGroupLabel(${gi},this.value)">
         <button class="del-group" onclick="deleteOptGroup(${gi})">ลบ</button>
       </div>
       <div class="opt-chips-edit">
         ${g.choices.map((c,ci)=>`
-          <div class="opt-chip-edit">${c.label}${c.extra?` +${c.extra}`:''}
+          <div class="opt-chip-edit">${esc(c.label)}${c.extra?` +${c.extra}`:''}
             <button class="del-chip" onclick="deleteChoice(${gi},${ci})">✕</button>
           </div>`).join('')}
       </div>
@@ -836,10 +840,10 @@ function parseRows(data){
   document.getElementById('previewBody').innerHTML=parsedRows.map((r,i)=>`
     <tr>
       <td>${i+1}</td>
-      <td>${r.name}</td>
-      <td>฿${r.price}</td>
+      <td>${esc(r.name)}</td>
+      <td>฿${esc(r.price)}</td>
       <td>${r.category?esc(catLabelOf(r.category)):esc(r.rawCat)}</td>
-      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.desc}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.desc)}</td>
       <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ '+r.reason}</td>
     </tr>`).join('');
   document.getElementById('importCount').textContent=

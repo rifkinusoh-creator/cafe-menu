@@ -273,10 +273,10 @@ let pendingQty = 1;
 let pendingNote = '';
 
 // Table from QR
-const tableNo = new URLSearchParams(location.search).get('table') || '';
+const tableNo = (new URLSearchParams(location.search).get('table') || '').replace(/[^0-9]/g,'').slice(0,3);  // เฉพาะตัวเลข กันโค้ดแฝงใน URL
 if(tableNo){
   document.getElementById('tableChip').innerHTML =
-    `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${tableNo}</span></div>`;
+    `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${esc(tableNo)}</span></div>`;
 }
 
 // ORDER HISTORY — listen real-time for this table's orders
@@ -285,7 +285,7 @@ const statusCls = {'รอดำเนินการ':'w','กำลังท�
 const statusLabel = {'รอดำเนินการ':'⏳ รอดำเนินการ','กำลังทำ':'🔥 กำลังทำ','เสร็จแล้ว':'✅ เสร็จแล้ว','ชำระแล้ว':'💳 ชำระแล้ว'};
 
 if(tableNo){
-  onValue(ref(db,'orders'), snap=>{
+  onValue(query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo))), snap=>{
     const all = snap.val()||{};
     tableOrders = Object.entries(all)
       .map(([id,v])=>({id,...v}))
@@ -329,17 +329,17 @@ function renderOrderHistory(){
     const items = Array.isArray(o.items)?o.items:[];
     const itemsHtml = items.map(it=>`
       <div class="oh-item">
-        <span>${it.name}</span>
-        <span class="oh-item-price">฿${it.price}</span>
+        <span>${esc(it.name)}</span>
+        <span class="oh-item-price">฿${esc(it.price)}</span>
       </div>`).join('');
     return `
       <div class="oh-order">
         <div class="oh-head">
           <span class="oh-time">รอบที่ ${tableOrders.length-i} · ${time}</span>
-          <span class="oh-status ${cls}">${lbl}</span>
+          <span class="oh-status ${cls}">${esc(lbl)}</span>
         </div>
         ${itemsHtml}
-        <div class="oh-total">฿${o.total}</div>
+        <div class="oh-total">฿${esc(o.total)}</div>
       </div>`;
   }).join('');
 }
@@ -402,14 +402,14 @@ function renderMenu(){
     ci.forEach(item=>{
       const inCart = cart.some(c=>c.item.id===item.id);
       const img = item.image
-        ? `<img class="card-img" src="${item.image}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
+        ? `<img class="card-img" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
         : `<div class="card-ph">${emojiOf(item.category)}</div>`;
       html += `<div class="card${item.soldOut?' sold':''}">
         ${item.soldOut?'<div class="sold-tag">หมด</div>':''}
         ${img}
         <div class="card-body">
-          <div class="card-name">${item.name}</div>
-          <div class="card-desc">${item.desc||''}</div>
+          <div class="card-name">${esc(item.name)}</div>
+          <div class="card-desc">${esc(item.desc||'')}</div>
           <div class="card-foot">
             <div class="price">฿${item.price}<small> บาท</small></div>
             ${!item.soldOut
@@ -462,7 +462,7 @@ function renderOptionsModal(){
   const totalPrice = unitPrice * pendingQty;
 
   const img = item.image
-    ? `<img class="modal-img" src="${item.image}">`
+    ? `<img class="modal-img" src="${esc(item.image)}">`
     : `<div class="modal-img-ph">${emojiOf(item.category)}</div>`;
 
   let optsHtml = '';
@@ -470,7 +470,7 @@ function renderOptionsModal(){
     Object.entries(item.options).forEach(([gKey,g])=>{
       const sel = pendingSelections[gKey];
       optsHtml += `<div class="opt-group">
-        <div class="opt-title">${g.label||gKey}${g.required?'<span class="opt-required">จำเป็น</span>':''}</div>
+        <div class="opt-title">${esc(g.label||gKey)}${g.required?'<span class="opt-required">จำเป็น</span>':''}</div>
         <div class="opt-chips">`;
       if(g.choices){
         Object.entries(g.choices).forEach(([cKey,c])=>{
@@ -478,7 +478,7 @@ function renderOptionsModal(){
           const label = isObj ? c.label : c;
           const extra = isObj && c.extra ? c.extra : 0;
           optsHtml += `<div class="opt-chip${sel===cKey?' sel':''}" onclick="selectOpt('${gKey}','${cKey}')">
-            ${label}${extra?`<span class="opt-extra">+${extra}</span>`:''}
+            ${esc(label)}${extra?`<span class="opt-extra">+${extra}</span>`:''}
           </div>`;
         });
       }
@@ -488,8 +488,8 @@ function renderOptionsModal(){
 
   document.getElementById('optModalBody').innerHTML = `
     ${img}
-    <div class="modal-name">${item.name}</div>
-    <div class="modal-desc">${item.desc||''}</div>
+    <div class="modal-name">${esc(item.name)}</div>
+    <div class="modal-desc">${esc(item.desc||'')}</div>
     <div class="modal-price">฿${unitPrice}</div>
     ${optsHtml}
     <div class="opt-group">
@@ -501,7 +501,7 @@ function renderOptionsModal(){
       </div>
     </div>
     <div class="note-lbl" style="margin-top:4px;">หมายเหตุ</div>
-    <textarea class="note-input" id="noteInput" rows="2" placeholder="หวานน้อย, ไม่ใส่น้ำแข็ง..."></textarea>
+    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="หวานน้อย, ไม่ใส่น้ำแข็ง..."></textarea>
     <div class="note-sugs">
       <div class="note-sug" onclick="addSug('หวานน้อย')">หวานน้อย</div>
       <div class="note-sug" onclick="addSug('ไม่หวาน')">ไม่หวาน</div>
@@ -539,7 +539,7 @@ window.closeOptModal = function(){
 window.confirmAdd = function(){
   if(!pendingItem) return;
   const item = pendingItem;
-  const note = (document.getElementById('noteInput')?.value||'').trim();
+  const note = (document.getElementById('noteInput')?.value||'').trim().slice(0,100);
 
   // calc total
   let extra = 0;
@@ -608,9 +608,9 @@ function renderCartItems(){
   document.getElementById('cartItems').innerHTML = cart.map((c,i)=>`
     <div class="ci">
       <div style="flex:1">
-        <div class="ci-name">${c.item.name}</div>
-        ${c.optLabels.length?`<div class="ci-opts">${c.optLabels.join(' · ')}</div>`:''}
-        ${c.note?`<div class="ci-note">📝 ${c.note}</div>`:''}
+        <div class="ci-name">${esc(c.item.name)}</div>
+        ${c.optLabels.length?`<div class="ci-opts">${esc(c.optLabels.join(' · '))}</div>`:''}
+        ${c.note?`<div class="ci-note">📝 ${esc(c.note)}</div>`:''}
         <div class="ci-price">฿${c.lineTotal} × ${c.qty} = ฿${c.lineTotal*c.qty}</div>
       </div>
       <div class="qty-row">

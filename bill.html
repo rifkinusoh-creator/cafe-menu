@@ -95,6 +95,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { requireStaff } from './staff-auth.js';
 import { getDatabase, ref, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -106,6 +107,8 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let selectedTable = null;
 let allOrders = {};
@@ -196,7 +199,7 @@ window.openBill = async function(){
     const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
     html+=`<div class="round"><div class="round-lbl">รอบที่ ${i+1} · ${time}</div>`;
     items.forEach(it=>{
-      html+=`<div class="item-row"><span class="item-name">${it.name}</span><span class="item-price">฿${it.price}</span></div>`;
+      html+=`<div class="item-row"><span class="item-name">${esc(it.name)}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
     });
     html+=`</div>`;
   });
@@ -228,18 +231,21 @@ window.openBill = async function(){
 
   document.getElementById('billBody').innerHTML=html;
 
-  // generate PromptPay QR
+  // generate PromptPay QR (แยกเป็นฟังก์ชัน และเรียกท้ายสุดแบบไม่รอ — QR โหลดช้า/ล้มเหลว ต้องไม่กระทบปุ่ม "ชำระแล้ว")
+  const renderQR = async () => {
   const qrBox = document.getElementById('qrBox');
   if(promptPayNumber){
-    // load QRCode library
+    // load QRCode library (timeout 8 วิ ถ้าโหลดไม่ได้จะแจ้งแทนการค้าง)
     if(!window.QRCode){
       await new Promise(res=>{
         const s=document.createElement('script');
         s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-        s.onload=res; document.head.appendChild(s);
+        s.onload=res; s.onerror=res; setTimeout(res,8000);
+        document.head.appendChild(s);
       });
     }
     try{
+      if(!window.QRCode) throw new Error('QR library not loaded');
       const payload = generatePromptPayPayload(promptPayNumber, grandTotal);
       qrBox.innerHTML='<div class="qr-canvas" id="qrCanvas"></div>';
       new QRCode(document.getElementById('qrCanvas'),{
@@ -256,6 +262,7 @@ window.openBill = async function(){
   } else {
     qrBox.innerHTML=`<div class="qr-no-account">ยังไม่ได้ตั้งค่าเบอร์ PromptPay<br><span style="font-size:.72rem;">ตั้งค่าได้ที่หน้า Admin</span></div>`;
   }
+  };
 
   window.markPaid = async function(total){
     const tNum=String(selectedTable);
@@ -267,6 +274,8 @@ window.openBill = async function(){
     document.querySelector('.b-actions').style.display='none';
     document.getElementById('paidScreen').style.display='flex';
   };
+
+  renderQR();
 };
 
 window.showSelector = function(){
