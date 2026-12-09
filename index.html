@@ -115,6 +115,10 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .place-btn{background:var(--warm);color:#fff;border:none;border-radius:14px;padding:13px 22px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
 .empty-cart{text-align:center;padding:28px 0;color:var(--muted);font-size:.85rem;}
 
+.qty-pick{display:flex;align-items:center;gap:14px;}
+.qty-pick .qty-btn{width:34px;height:34px;font-size:1.1rem;}
+.qty-pick .qty-n{font-size:1.05rem;min-width:24px;}
+
 /* ORDER HISTORY BTN */
 .orders-btn{position:relative;background:var(--brand-light);border:1.5px solid #b7dfc9;border-radius:20px;padding:5px 12px;font-family:'Noto Sans Thai',sans-serif;font-size:.75rem;font-weight:600;color:var(--brand);cursor:pointer;display:none;gap:5px;align-items:center;}
 .orders-btn.show{display:flex;}
@@ -251,6 +255,8 @@ let cart = []; // array of {item, selectedOptions, note, lineTotal}
 let currentCat = 'all';
 let pendingItem = null;
 let pendingSelections = {};
+let pendingQty = 1;
+let pendingNote = '';
 
 // Table from QR
 const tableNo = new URLSearchParams(location.search).get('table') || '';
@@ -258,13 +264,6 @@ if(tableNo){
   document.getElementById('tableChip').innerHTML =
     `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${tableNo}</span></div>`;
 }
-
-// Valid tables from Firebase (null = not configured yet, allow)
-let validTables = null;
-onValue(ref(db,'settings/tables'), snap=>{
-  const v = snap.val();
-  validTables = v ? Object.keys(v) : null;
-});
 
 // ORDER HISTORY — listen real-time for this table's orders
 let tableOrders = [];
@@ -404,6 +403,8 @@ window.openOptions = function(itemId){
   if(!item) return;
   pendingItem = {id:itemId, ...item};
   pendingSelections = {};
+  pendingQty = 1;
+  pendingNote = '';
 
   // init defaults
   if(item.options){
@@ -421,6 +422,8 @@ window.openOptions = function(itemId){
 
 function renderOptionsModal(){
   const item = pendingItem;
+  const prevNote = document.getElementById('noteInput');
+  if(prevNote) pendingNote = prevNote.value;
   let extra = 0;
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
@@ -430,7 +433,8 @@ function renderOptionsModal(){
       }
     });
   }
-  const totalPrice = item.price + extra;
+  const unitPrice = item.price + extra;
+  const totalPrice = unitPrice * pendingQty;
 
   const img = item.image
     ? `<img class="modal-img" src="${item.image}">`
@@ -461,8 +465,16 @@ function renderOptionsModal(){
     ${img}
     <div class="modal-name">${item.name}</div>
     <div class="modal-desc">${item.desc||''}</div>
-    <div class="modal-price">฿${totalPrice}</div>
+    <div class="modal-price">฿${unitPrice}</div>
     ${optsHtml}
+    <div class="opt-group">
+      <div class="opt-title">จำนวน</div>
+      <div class="qty-pick">
+        <button class="qty-btn" onclick="changePendingQty(-1)">−</button>
+        <span class="qty-n">${pendingQty}</span>
+        <button class="qty-btn" onclick="changePendingQty(1)">+</button>
+      </div>
+    </div>
     <div class="note-lbl" style="margin-top:4px;">หมายเหตุ</div>
     <textarea class="note-input" id="noteInput" rows="2" placeholder="หวานน้อย, ไม่ใส่น้ำแข็ง..."></textarea>
     <div class="note-sugs">
@@ -476,13 +488,17 @@ function renderOptionsModal(){
       <button class="btn-cancel" onclick="closeOptModal()">ยกเลิก</button>
       <button class="btn-add" onclick="confirmAdd()">เพิ่มลงตะกร้า ฿${totalPrice}</button>
     </div>`;
+  document.getElementById('noteInput').value = pendingNote;
+};
+
+window.changePendingQty = function(d){
+  pendingQty = Math.max(1, Math.min(20, pendingQty + d));
+  renderOptionsModal();
 };
 
 window.selectOpt = function(gKey, cKey){
   pendingSelections[gKey] = cKey;
   renderOptionsModal();
-  const note = document.getElementById('noteInput');
-  if(note) note.value = '';
 };
 
 window.addSug = function(txt){
@@ -518,13 +534,19 @@ window.confirmAdd = function(){
   }
   const lineTotal = item.price + extra;
 
-  cart.push({
-    item,
-    selectedOptions: {...pendingSelections},
-    optLabels,
-    note,
-    lineTotal
-  });
+  const same = cart.find(c=>c.item.id===item.id && c.note===note && c.optLabels.join('|')===optLabels.join('|'));
+  if(same){
+    same.qty += pendingQty;
+  } else {
+    cart.push({
+      item,
+      selectedOptions: {...pendingSelections},
+      optLabels,
+      note,
+      lineTotal,
+      qty: pendingQty
+    });
+  }
 
   updateCartBar();
   closeOptModal();
@@ -539,8 +561,8 @@ document.getElementById('cartModal').addEventListener('click', e=>{
 });
 
 function updateCartBar(){
-  const count = cart.length;
-  const total = cart.reduce((s,c)=>s+c.lineTotal,0);
+  const count = cart.reduce((s,c)=>s+c.qty,0);
+  const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
   document.getElementById('cartCount').textContent = count;
   document.getElementById('cartTotal').textContent = total;
   document.getElementById('cartBar').classList.toggle('hidden', count===0);
@@ -552,7 +574,7 @@ window.openCart = function(){
 };
 
 function renderCartItems(){
-  const total = cart.reduce((s,c)=>s+c.lineTotal,0);
+  const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
   document.getElementById('sheetTotal').textContent = total;
   if(!cart.length){
     document.getElementById('cartItems').innerHTML='<div class="empty-cart">ยังไม่มีรายการ</div>';
@@ -564,16 +586,20 @@ function renderCartItems(){
         <div class="ci-name">${c.item.name}</div>
         ${c.optLabels.length?`<div class="ci-opts">${c.optLabels.join(' · ')}</div>`:''}
         ${c.note?`<div class="ci-note">📝 ${c.note}</div>`:''}
-        <div class="ci-price">฿${c.lineTotal}</div>
+        <div class="ci-price">฿${c.lineTotal} × ${c.qty} = ฿${c.lineTotal*c.qty}</div>
       </div>
       <div class="qty-row">
-        <button class="qty-btn" onclick="removeCartItem(${i})">✕</button>
+        <button class="qty-btn" onclick="changeCartQty(${i},-1)">−</button>
+        <span class="qty-n">${c.qty}</span>
+        <button class="qty-btn" onclick="changeCartQty(${i},1)">+</button>
       </div>
     </div>`).join('');
 }
 
-window.removeCartItem = function(i){
-  cart.splice(i,1);
+window.changeCartQty = function(i,d){
+  if(!cart[i]) return;
+  cart[i].qty = Math.min(20, cart[i].qty + d);
+  if(cart[i].qty<=0) cart.splice(i,1);
   updateCartBar();
   renderCartItems();
   renderMenu();
@@ -581,9 +607,6 @@ window.removeCartItem = function(i){
 
 window.placeOrder = async function(){
   if(!tableNo){alert('กรุณาสแกน QR Code ที่โต๊ะก่อนสั่งอาหารครับ');return;}
-  if(validTables && !validTables.includes(String(tableNo))){
-    alert('ไม่พบโต๊ะนี้ในระบบ กรุณาสแกน QR ใหม่ครับ'); return;
-  }
   if(!cart.length){alert('ยังไม่มีรายการ');return;}
   const btn = document.querySelector('.place-btn');
   btn.textContent='กำลังส่ง...';btn.disabled=true;
@@ -594,9 +617,10 @@ window.placeOrder = async function(){
       let name = c.item.name;
       if(opts) name += ` (${opts})`;
       if(note) name += ` [${note}]`;
-      return {name, price:c.lineTotal};
+      if(c.qty>1) name += ` x${c.qty}`;
+      return {name, price:c.lineTotal*c.qty};
     });
-    const total = cart.reduce((s,c)=>s+c.lineTotal,0);
+    const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
     await push(ref(db,'orders'),{
       table: tableNo,
       items,
