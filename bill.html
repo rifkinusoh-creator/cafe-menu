@@ -3,20 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>เช็คบิล — Baan Café</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>เช็คบิล — แลชา LAE CHA</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#f6f4ee">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-:root{--bg:#f9f8f6;--white:#fff;--border:#ede9e3;--text:#18120a;--muted:#9e8f82;--brand:#2d6a4f;--brand-light:#e8f4ee;--green:#16a34a;--green-bg:#f0fdf4;}
+:root{--bg:#f6f4ee;--white:#fff;--border:#e5e1d6;--text:#111111;--muted:#8c887d;--brand:#111111;--brand-light:#eeebe2;--green:#16a34a;--green-bg:#f0fdf4;}
 body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
 .hdr{background:var(--white);border-bottom:1px solid var(--border);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;}
-.brand{font-family:'Noto Serif Thai',serif;font-size:1.2rem;font-weight:700;color:var(--brand);}
+.brand{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.2rem;font-weight:700;color:var(--brand);}
 .sub{font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
 .back-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:7px 16px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;cursor:pointer;display:none;}
 
 .sel-wrap{padding:24px 22px;}
 .sel-card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:22px;}
-.sel-title{font-family:'Noto Serif Thai',serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;}
+.sel-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;}
 .sel-sub{font-size:.78rem;color:var(--muted);margin-bottom:18px;}
 .tbl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
 .tbl-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 8px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s;}
@@ -27,8 +30,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .bill-wrap{padding:22px;display:none;}
 .bill-card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;max-width:460px;margin:0 auto;}
 .b-head{padding:22px;text-align:center;border-bottom:1px solid var(--border);}
-.b-cafe{font-family:'Noto Serif Thai',serif;font-size:1.35rem;font-weight:700;color:var(--brand);}
-.b-tbl{display:inline-block;background:var(--brand-light);color:var(--brand);font-weight:700;font-size:.8rem;border:1px solid #b7dfc9;border-radius:20px;padding:4px 16px;margin:8px 0 4px;}
+.b-cafe{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.35rem;font-weight:700;color:var(--brand);}
+.b-tbl{display:inline-block;background:var(--brand-light);color:var(--brand);font-weight:700;font-size:.8rem;border:1px solid #d9d5c8;border-radius:20px;padding:4px 16px;margin:8px 0 4px;}
 .b-date{font-size:.7rem;color:var(--muted);}
 .b-orders{padding:0 22px;}
 .round{margin:14px 0;}
@@ -49,14 +52,14 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .paid-screen{display:none;flex-direction:column;align-items:center;padding:44px 22px;text-align:center;gap:10px;}
 .paid-icon{font-size:2.8rem;animation:pop .4s ease;}
 @keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
-.paid-h{font-family:'Noto Serif Thai',serif;font-size:1.3rem;font-weight:700;color:var(--brand);}
+.paid-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.3rem;font-weight:700;color:var(--brand);}
 .paid-amt{font-size:1.8rem;font-weight:700;color:var(--green);}
 .paid-sub{font-size:.78rem;color:var(--muted);line-height:1.7;}
 .no-orders{text-align:center;padding:36px 22px;color:var(--muted);}
 .loading{text-align:center;padding:40px;color:var(--muted);}
 
 /* PROMPTPAY QR */
-.qr-section{margin:0 22px 22px;border:1.5px solid #b7dfc9;border-radius:14px;padding:16px;background:var(--brand-light);text-align:center;}
+.qr-section{margin:0 22px 22px;border:1.5px solid #d9d5c8;border-radius:14px;padding:16px;background:var(--brand-light);text-align:center;}
 .qr-title{font-size:.72rem;font-weight:600;color:var(--brand);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;}
 .qr-amount{font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:12px;}
 .qr-canvas{border-radius:10px;background:#fff;padding:10px;display:inline-block;}
@@ -64,12 +67,17 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .qr-phone{font-size:.72rem;color:var(--muted);margin-top:8px;}
 
 @media print{.hdr,.sel-wrap,.b-actions,.back-btn{display:none!important;}body{background:white;}.bill-wrap{padding:0;display:block!important;}.bill-card{border:none;border-radius:0;}}
+
+/* โลโก้ แลชา LAE CHA */
+.brand-logo{height:20px;width:auto;display:block;}
+.b-logo{display:block;width:150px;max-width:60%;height:auto;margin:0 auto 6px;}
+.sub{margin-top:4px;}
 </style>
 </head>
 <body>
 
 <div class="hdr">
-  <div><div class="brand">Baan Café</div><div class="sub">Bill</div></div>
+  <div><img class="brand-logo" src="logo-line-ink.png" alt="แลชา LAE CHA"><div class="sub">Bill</div></div>
   <button class="back-btn" id="backBtn" onclick="showSelector()">← เลือกโต๊ะใหม่</button>
 </div>
 
@@ -85,7 +93,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <div class="bill-wrap" id="billWrap">
   <div class="bill-card">
     <div class="b-head">
-      <div class="b-cafe">Baan Café</div>
+      <img class="b-logo" src="logo-word-ink.png" alt="แลชา LAE CHA">
       <div class="b-tbl" id="bTable"></div>
       <div class="b-date" id="bDate"></div>
     </div>
@@ -266,7 +274,7 @@ window.openBill = async function(){
       new QRCode(document.getElementById('qrCanvas'),{
         text: payload,
         width: 180, height: 180,
-        colorDark:'#2d6a4f', colorLight:'#ffffff',
+        colorDark:'#111111', colorLight:'#ffffff',
         correctLevel: QRCode.CorrectLevel.M
       });
       const phone = promptPayNumber.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');

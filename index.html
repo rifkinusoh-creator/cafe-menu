@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Baan Café</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>แลชา LAE CHA</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#0b0b0b">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
-  --bg:#f9f8f6;--white:#fff;--border:#ede9e3;--text:#18120a;--muted:#9e8f82;
-  --brand:#2d6a4f;--brand-light:#e8f4ee;--brand-mid:#52b788;
+  --bg:#f6f4ee;--white:#fff;--border:#e5e1d6;--text:#111111;--muted:#8c887d;
+  --brand:#111111;--brand-light:#eeebe2;--brand-mid:#4a4a4a;
   --warm:#f4a261;--warm-light:#fef3e8;
   --red:#c0392b;--shadow:0 2px 12px rgba(0,0,0,.07);
 }
@@ -18,8 +21,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 /* HEADER */
 .hdr{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;padding:env(safe-area-inset-top,0) 0 0;}
 .hdr-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;}
-.brand{font-family:'Noto Serif Thai',serif;font-size:1.25rem;font-weight:700;color:var(--brand);letter-spacing:-.01em;}
-.table-chip{display:flex;align-items:center;gap:5px;background:var(--brand-light);border:1.5px solid #b7dfc9;border-radius:20px;padding:5px 12px;}
+.brand{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.25rem;font-weight:700;color:var(--brand);letter-spacing:-.01em;}
+.table-chip{display:flex;align-items:center;gap:5px;background:var(--brand-light);border:1.5px solid #d9d5c8;border-radius:20px;padding:5px 12px;}
 .table-chip .lbl{font-size:.68rem;color:var(--brand);font-weight:600;}
 .table-chip .val{font-size:.85rem;font-weight:700;color:var(--text);}
 .no-table{background:#fff8e7;border:1.5px solid #fcd34d;border-radius:20px;padding:5px 12px;font-size:.72rem;color:#92400e;font-weight:500;}
@@ -42,7 +45,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .card.sold{opacity:.45;}
 .sold-tag{position:absolute;top:7px;left:7px;background:var(--red);color:#fff;font-size:.58rem;font-weight:700;padding:2px 8px;border-radius:20px;}
 .card-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
-.card-ph{width:100%;aspect-ratio:4/3;background:linear-gradient(135deg,var(--brand-light),#c9ead9);display:flex;align-items:center;justify-content:center;font-size:2.4rem;}
+.card-ph{width:100%;aspect-ratio:4/3;background:linear-gradient(135deg,var(--brand-light),#cfcbbd);display:flex;align-items:center;justify-content:center;font-size:2.4rem;}
 .card-body{padding:9px 11px 11px;}
 .card-name{font-size:.84rem;font-weight:600;line-height:1.3;margin-bottom:2px;}
 .card-desc{font-size:.68rem;color:var(--muted);line-height:1.45;margin-bottom:7px;}
@@ -60,8 +63,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .modal-overlay.open .modal-sheet{transform:translateY(0);}
 .modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:14px auto 18px;}
 .modal-img{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:14px;}
-.modal-img-ph{width:100%;aspect-ratio:16/7;background:linear-gradient(135deg,var(--brand-light),#c9ead9);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;margin-bottom:14px;}
-.modal-name{font-family:'Noto Serif Thai',serif;font-size:1.15rem;font-weight:700;margin-bottom:3px;}
+.modal-img-ph{width:100%;aspect-ratio:16/7;background:linear-gradient(135deg,var(--brand-light),#cfcbbd);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;margin-bottom:14px;}
+.modal-name{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.15rem;font-weight:700;margin-bottom:3px;}
 .modal-desc{font-size:.8rem;color:var(--muted);margin-bottom:4px;}
 .modal-price{font-size:1rem;font-weight:700;color:var(--brand);margin-bottom:18px;}
 
@@ -120,13 +123,13 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .qty-pick .qty-n{font-size:1.05rem;min-width:24px;}
 
 /* ORDER HISTORY BTN */
-.orders-btn{position:relative;background:var(--brand-light);border:1.5px solid #b7dfc9;border-radius:20px;padding:5px 12px;font-family:'Noto Sans Thai',sans-serif;font-size:.75rem;font-weight:600;color:var(--brand);cursor:pointer;display:none;gap:5px;align-items:center;}
+.orders-btn{position:relative;background:var(--brand-light);border:1.5px solid #d9d5c8;border-radius:20px;padding:5px 12px;font-family:'Noto Sans Thai',sans-serif;font-size:.75rem;font-weight:600;color:var(--brand);cursor:pointer;display:none;gap:5px;align-items:center;}
 .orders-btn.show{display:flex;}
 .orders-badge{background:var(--brand);color:#fff;font-size:.6rem;font-weight:700;min-width:16px;height:16px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:0 4px;}
 .hdr-right{display:flex;align-items:center;gap:8px;}
 
 /* ORDER HISTORY MODAL */
-.oh-title{font-family:'Noto Serif Thai',serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
+.oh-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
 .oh-sub{font-size:.72rem;color:var(--muted);margin-bottom:16px;}
 .oh-order{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
 .oh-order:last-child{margin-bottom:0;}
@@ -148,20 +151,44 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .success.show{opacity:1;pointer-events:all;}
 .s-icon{font-size:3rem;animation:pop .4s ease;}
 @keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.18)}100%{transform:scale(1)}}
-.s-h{font-family:'Noto Serif Thai',serif;font-size:1.4rem;font-weight:700;color:var(--brand);}
-.s-tbl{background:var(--brand-light);color:var(--brand);font-weight:700;border-radius:20px;padding:5px 20px;font-size:.82rem;border:1px solid #b7dfc9;}
+.s-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.4rem;font-weight:700;color:var(--brand);}
+.s-tbl{background:var(--brand-light);color:var(--brand);font-weight:700;border-radius:20px;padding:5px 20px;font-size:.82rem;border:1px solid #d9d5c8;}
 .s-sub{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.8;}
 .s-back{margin-top:8px;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:13px 28px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
 .state{text-align:center;padding:64px 20px;color:var(--muted);}
 .state .ico{font-size:2rem;margin-bottom:12px;}
 .state-btn{margin-top:14px;background:var(--brand);color:#fff;border:none;border-radius:12px;padding:10px 22px;font-family:'Noto Sans Thai',sans-serif;font-size:.85rem;cursor:pointer;}
+
+/* ===== แลชา LAE CHA — พื้นครีม + หมึกดำ, หัวหน้าเว็บดำตามโลโก้ ===== */
+.hdr{background:#0b0b0b;border-bottom:0;}
+.brand-logo{height:16px;width:auto;display:block;flex-shrink:0;}
+@media(min-width:600px){.brand-logo{height:22px;}}
+.orders-btn{white-space:nowrap;}
+.table-chip{background:rgba(249,249,240,.1);border-color:rgba(249,249,240,.3);}
+.table-chip .lbl{color:rgba(249,249,240,.65);}
+.table-chip .val{color:#f9f9f0;}
+.no-table{background:rgba(252,211,77,.14);border-color:rgba(252,211,77,.6);color:#fcd34d;}
+.tab{border-color:rgba(249,249,240,.24);color:rgba(249,249,240,.72);}
+.tab.on{background:#f9f9f0;border-color:#f9f9f0;color:#0b0b0b;}
+.orders-btn{background:rgba(249,249,240,.1);border-color:rgba(249,249,240,.3);color:#f9f9f0;}
+.orders-badge{background:#f9f9f0;color:#0b0b0b;}
+.add-btn.in{background:var(--white);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--text);}
+.cart-badge{background:var(--text);color:#f9f9f0;}
+.cart-cta,.place-btn{background:var(--text);color:#f9f9f0;}
+.ci-note{color:#6b6558;}
+.success{background:#0b0b0b;}
+.s-logo{width:min(72vw,300px);height:auto;animation:pop .45s ease;}
+.s-h{color:#f9f9f0;}
+.s-tbl{background:rgba(249,249,240,.1);color:#f9f9f0;border-color:rgba(249,249,240,.3);}
+.s-sub{color:rgba(249,249,240,.62);}
+.s-back{background:#f9f9f0;color:#0b0b0b;}
 </style>
 </head>
 <body>
 
 <div class="hdr">
   <div class="hdr-inner">
-    <div class="brand">Baan Café</div>
+    <img class="brand-logo" src="logo-line-cream.png" alt="แลชา LAE CHA">
     <div class="hdr-right">
       <button class="orders-btn" id="ordersBtn" onclick="openOrderHistory()">
         🧾 ออเดอร์ของฉัน
@@ -201,7 +228,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <div class="modal-overlay" id="cartModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div style="font-family:'Noto Serif Thai',serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
+    <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
     <div id="cartItems"></div>
     <div class="sheet-foot">
       <div><div class="sheet-total-lbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
@@ -224,7 +251,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <!-- SUCCESS -->
 <div class="success" id="successScreen">
-  <div class="s-icon">✅</div>
+  <img class="s-logo" src="logo-full-cream.png" alt="แลชา LAE CHA">
   <div class="s-h">สั่งแล้วครับ!</div>
   <div class="s-tbl" id="successTable"></div>
   <div class="s-sub">ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕</div>

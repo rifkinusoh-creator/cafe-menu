@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>หน้าครัว — Baan Café</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@700&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<title>หน้าครัว — แลชา LAE CHA</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#f6f4ee">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
-  --bg:#f9f8f6;--white:#fff;--border:#ede9e3;--text:#18120a;--muted:#9e8f82;
-  --brand:#2d6a4f;--brand-light:#e8f4ee;
+  --bg:#f6f4ee;--white:#fff;--border:#e5e1d6;--text:#111111;--muted:#8c887d;
+  --brand:#111111;--brand-light:#eeebe2;
   --orange:#ea580c;--orange-bg:#fff7ed;
   --blue:#2563eb;--blue-bg:#eff6ff;
   --green:#16a34a;--green-bg:#f0fdf4;
@@ -17,8 +20,8 @@
 }
 body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
 .hdr{background:var(--white);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-.brand{font-family:'Noto Serif Thai',serif;font-size:1.15rem;color:var(--brand);}
-.badge{background:var(--brand-light);color:var(--brand);font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid #b7dfc9;}
+.brand{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.15rem;color:var(--brand);}
+.badge{background:var(--brand-light);color:var(--brand);font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid #d9d5c8;}
 .hdr-right{display:flex;align-items:center;gap:10px;}
 .live{display:flex;align-items:center;gap:5px;}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
@@ -84,13 +87,16 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .toast.show{transform:translateX(-50%) translateY(0);}
 .new-alert{position:fixed;top:80px;right:20px;background:var(--orange);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;font-size:.88rem;box-shadow:0 4px 20px rgba(234,88,12,.3);transform:translateX(200%);transition:transform .3s;z-index:999;}
 .new-alert.show{transform:translateX(0);}
+
+/* โลโก้ แลชา LAE CHA */
+.brand-logo{height:20px;width:auto;display:block;}
 </style>
 </head>
 <body>
 
 <div class="hdr">
   <div style="display:flex;align-items:center;gap:10px;">
-    <div class="brand">Baan Café</div>
+    <img class="brand-logo" src="logo-line-ink.png" alt="แลชา LAE CHA">
     <div class="badge">🍳 หน้าครัว</div>
   </div>
   <div class="hdr-right">
