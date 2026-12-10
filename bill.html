@@ -95,7 +95,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { requireStaff } from './staff-auth.js';
+import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { getDatabase, ref, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -155,21 +155,36 @@ function generatePromptPayPayload(phone, amount){
   return payload + crc16(payload);
 }
 
-// build table buttons
-for(let i=1;i<=8;i++){
-  const btn=document.createElement('button');
-  btn.className='tbl-btn'; btn.textContent=`โต๊ะ ${i}`;
-  btn.onclick=function(){
-    selectedTable=i;
-    document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
-    this.classList.add('on');
-    document.getElementById('openBtn').disabled=false;
-  };
-  document.getElementById('tblGrid').appendChild(btn);
+// รายชื่อโต๊ะจากหน้า Admin (settings/tables) + โต๊ะที่ยังมีออเดอร์ค้างชำระ (กันออเดอร์ตกหล่นแม้โต๊ะถูกลบไปแล้ว)
+let tableList = [...DEFAULT_TABLES];
+function renderTableButtons(){
+  const nums = new Set(tableList);
+  Object.values(allOrders).forEach(o=>{
+    if(o && o.status!=='ชำระแล้ว'){ const n=parseInt(o.table,10); if(Number.isInteger(n) && n>=1) nums.add(n); }
+  });
+  const list = [...nums].sort((a,b)=>a-b);
+  const grid = document.getElementById('tblGrid');
+  const sig = list.join(',');
+  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
+  grid.dataset.sig = sig;
+  grid.innerHTML = '';
+  if(!list.length){ grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:.82rem;text-align:center;padding:10px 0;">ยังไม่มีโต๊ะ — เพิ่มได้ที่หน้า Admin</div>'; return; }
+  list.forEach(i=>{
+    const btn=document.createElement('button');
+    btn.className='tbl-btn'+(i===selectedTable?' on':''); btn.textContent=`โต๊ะ ${i}`;
+    btn.onclick=function(){
+      selectedTable=i;
+      document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
+      this.classList.add('on');
+      document.getElementById('openBtn').disabled=false;
+    };
+    grid.appendChild(btn);
+  });
 }
+onValue(ref(db,'settings/tables'), snap=>{ tableList = normalizeTables(snap.val()); renderTableButtons(); });
 
 // load orders from Firebase
-onValue(ref(db,'orders'), snap=>{ allOrders = snap.val()||{}; });
+onValue(ref(db,'orders'), snap=>{ allOrders = snap.val()||{}; renderTableButtons(); });
 
 window.openBill = async function(){
   if(!selectedTable) return;

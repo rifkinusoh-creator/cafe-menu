@@ -12,6 +12,32 @@ import {
 
 export const STAFF_EMAIL = 'staff@baan-cafe.app';
 
+// ---------- รายชื่อโต๊ะ (เก็บที่ settings/tables) ----------
+export const DEFAULT_TABLES = [1,2,3,4,5,6,7,8];
+// รับค่าดิบจาก Firebase -> [เลขโต๊ะ ...] เรียงน้อยไปมาก
+//  - null (ยังไม่เคยตั้งค่า) = ใช้ค่าเริ่มต้น 8 โต๊ะ
+//  - มีโหนดแล้ว (มี _set:true เสมอ) = ใช้ตามนั้น แม้จะว่างเปล่า
+//  - Firebase อาจคืนค่าเป็น array ถ้าเลขโต๊ะเรียงติดกัน จึงรองรับทั้งสองแบบ
+export function normalizeTables(val){
+  if(val == null) return [...DEFAULT_TABLES];
+  const keys = Array.isArray(val)
+    ? Array.from(val, (v,i) => v ? i : null)
+    : Object.keys(val).filter(k => val[k]);
+  return keys
+    .filter(k => k != null && /^[0-9]{1,3}$/.test(String(k)))
+    .map(Number).filter(n => n >= 1)
+    .sort((a,b) => a-b);
+}
+
+// ---------- เมนูนำทางระหว่างหน้าพนักงาน ----------
+const PAGES = [
+  {href:'admin.html',   icon:'🏠', label:'Admin (จัดการ)'},
+  {href:'kitchen.html', icon:'🍳', label:'หน้าครัว'},
+  {href:'bill.html',    icon:'🧾', label:'เช็คบิล'},
+  {href:'report.html',  icon:'📊', label:'รายงานยอดขาย'},
+  {href:'index.html',   icon:'📱', label:'หน้าลูกค้า', blank:true}
+];
+
 const CSS = `
 #sa-overlay{position:fixed;inset:0;z-index:100000;background:#f9f8f6;display:none;align-items:center;justify-content:center;padding:20px;font-family:'Noto Sans Thai',sans-serif;color:#18120a;}
 #sa-overlay.show{display:flex;}
@@ -25,9 +51,15 @@ const CSS = `
 #sa-box button[type=submit]:disabled{opacity:.5;cursor:wait;}
 #sa-err{min-height:1.2em;margin-top:10px;font-size:.78rem;color:#dc2626;}
 #sa-user{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
-#sa-logout{position:fixed;left:10px;bottom:10px;z-index:9000;background:#fff;border:1.5px solid #ede9e3;border-radius:20px;padding:5px 12px;font-size:.7rem;color:#9e8f82;font-family:'Noto Sans Thai',sans-serif;cursor:pointer;opacity:.75;display:none;}
-#sa-logout:hover{opacity:1;}
-@media print{#sa-logout{display:none!important;}}
+#sa-dock{position:fixed;left:10px;bottom:10px;z-index:9000;display:none;gap:6px;align-items:center;font-family:'Noto Sans Thai',sans-serif;}
+#sa-dock button{background:#fff;border:1.5px solid #ede9e3;border-radius:20px;padding:5px 12px;font-size:.7rem;color:#9e8f82;font-family:inherit;cursor:pointer;opacity:.85;}
+#sa-dock button:hover{opacity:1;color:#18120a;}
+#sa-menu{position:absolute;left:0;bottom:36px;background:#fff;border:1.5px solid #ede9e3;border-radius:14px;padding:6px;min-width:190px;box-shadow:0 8px 28px rgba(0,0,0,.12);display:none;}
+#sa-menu.open{display:block;}
+#sa-menu a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;font-size:.82rem;color:#18120a;text-decoration:none;}
+#sa-menu a:hover{background:#f9f8f6;}
+#sa-menu a.cur{background:#e8f4ee;color:#2d6a4f;font-weight:600;}
+@media print{#sa-dock{display:none!important;}}
 `;
 
 const ERRORS = {
@@ -60,11 +92,20 @@ function injectUI(){
   document.body.appendChild(overlay);
   overlay.querySelector('#sa-user').value = STAFF_EMAIL;
 
-  const logout = document.createElement('button');
-  logout.id = 'sa-logout';
-  logout.type = 'button';
-  logout.textContent = '🔒 ออกจากระบบ';
-  document.body.appendChild(logout);
+  const here = (location.pathname.split('/').pop() || 'index.html');
+  const dock = document.createElement('div');
+  dock.id = 'sa-dock';
+  dock.innerHTML = `
+    <button id="sa-nav" type="button" aria-haspopup="true">☰ เมนู</button>
+    <button id="sa-logout" type="button">🔒 ออกจากระบบ</button>
+    <div id="sa-menu" role="menu">${PAGES.map(p =>
+      `<a role="menuitem" href="${p.href}"${p.blank?' target="_blank" rel="noopener"':''}${p.href===here?' class="cur"':''}>${p.icon} ${p.label}</a>`
+    ).join('')}</div>`;
+  document.body.appendChild(dock);
+  const menu = dock.querySelector('#sa-menu');
+  dock.querySelector('#sa-nav').addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('open'); });
+  document.addEventListener('click', e => { if(!dock.contains(e.target)) menu.classList.remove('open'); });
+  const logout = dock.querySelector('#sa-logout');
 
   return {
     overlay, logout,
@@ -72,8 +113,8 @@ function injectUI(){
     pass: overlay.querySelector('#sa-pass'),
     err:  overlay.querySelector('#sa-err'),
     btn:  overlay.querySelector('button[type=submit]'),
-    lock(){ overlay.classList.add('show'); logout.style.display = 'none'; setTimeout(()=>this.pass.focus(), 50); },
-    unlock(){ overlay.classList.remove('show'); logout.style.display = 'block'; this.pass.value = ''; this.err.textContent = ''; }
+    lock(){ overlay.classList.add('show'); dock.style.display = 'none'; menu.classList.remove('open'); setTimeout(()=>this.pass.focus(), 50); },
+    unlock(){ overlay.classList.remove('show'); dock.style.display = 'flex'; this.pass.value = ''; this.err.textContent = ''; }
   };
 }
 

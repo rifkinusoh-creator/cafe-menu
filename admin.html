@@ -27,6 +27,43 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .i-move{background:var(--bg);color:var(--muted);border:1.5px solid var(--border);padding:6px 9px;}
 .i-move:disabled{opacity:.3;cursor:not-allowed;}
 
+/* HUB + JUMP LINKS */
+html{scroll-behavior:smooth;}
+.wrap [id$="Section"]{scroll-margin-top:84px;}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px;}
+.hub-card{display:flex;align-items:center;gap:12px;background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--text);transition:border-color .15s,box-shadow .15s;}
+.hub-card:hover{border-color:var(--brand);box-shadow:0 4px 14px rgba(0,0,0,.06);}
+.hub-ico{font-size:1.7rem;flex-shrink:0;}
+.hub-card b{display:block;font-size:.92rem;}
+.hub-card small{display:block;font-size:.7rem;color:var(--muted);margin-top:2px;}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px;}
+.jump a{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:5px 13px;font-size:.76rem;color:var(--muted);text-decoration:none;}
+.jump a:hover{border-color:var(--brand);color:var(--brand);}
+
+/* TABLES & QR */
+.tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.qr-url{font-size:.74rem;color:var(--muted);margin-bottom:12px;word-break:break-all;}
+.qr-url code{background:var(--white);border:1px solid var(--border);border-radius:6px;padding:1px 6px;color:var(--text);}
+.qr-url.warn{color:#b45309;}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;margin-bottom:28px;}
+.qr-card{position:relative;background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:16px 12px 14px;text-align:center;overflow:hidden;}
+.qr-card::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--brand),var(--brand-mid),var(--brand));}
+.qr-brand{font-family:'Noto Serif Thai',serif;font-size:.9rem;color:var(--brand);margin:4px 0 8px;}
+.qr-box{display:inline-block;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px;min-width:100px;min-height:100px;}
+.qr-box canvas,.qr-box img{display:block;}
+.qr-tbl{display:inline-block;background:var(--text);color:#fff;font-weight:700;font-size:.85rem;border-radius:18px;padding:3px 16px;margin-top:10px;}
+.qr-hint{font-size:.66rem;color:var(--muted);margin-top:7px;line-height:1.5;}
+.qr-del{position:absolute;top:10px;right:8px;background:var(--bg);border:1px solid var(--border);color:var(--muted);border-radius:8px;width:24px;height:24px;font-size:.7rem;cursor:pointer;line-height:1;}
+.qr-del:hover{background:var(--red-bg);color:var(--red);border-color:#fecaca;}
+@media print{
+  body.print-qr{background:#fff;padding:0;}
+  body.print-qr .hdr, body.print-qr #sa-dock, body.print-qr .toast{display:none!important;}
+  body.print-qr .wrap > *:not(#qrSection){display:none!important;}
+  body.print-qr .qr-url, body.print-qr .qr-del{display:none!important;}
+  body.print-qr .qr-grid{grid-template-columns:repeat(3,1fr);gap:12px;margin:0;}
+  body.print-qr .qr-card{break-inside:avoid;page-break-inside:avoid;}
+}
+
 /* IMPORT MODAL */
 .import-modal{background:var(--white);border-radius:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;}
 .drop-zone{border:2px dashed var(--border);border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);}
@@ -155,8 +192,37 @@ select.form-input{cursor:pointer;}
 </div>
 
 <div class="wrap">
+  <!-- ทุกหน้าในระบบ -->
+  <div class="hub">
+    <a class="hub-card" href="kitchen.html"><span class="hub-ico">🍳</span><span><b>หน้าครัว</b><small>ดู/เปลี่ยนสถานะออเดอร์แบบเรียลไทม์</small></span></a>
+    <a class="hub-card" href="bill.html"><span class="hub-ico">🧾</span><span><b>เช็คบิล</b><small>ออกบิล + QR PromptPay</small></span></a>
+    <a class="hub-card" href="report.html"><span class="hub-ico">📊</span><span><b>รายงานยอดขาย</b><small>ยอดขาย จำนวน สินค้าขายดี</small></span></a>
+    <a class="hub-card" href="index.html" target="_blank" rel="noopener"><span class="hub-ico">📱</span><span><b>หน้าลูกค้า</b><small>เปิดดูเมนูที่ลูกค้าเห็น (แท็บใหม่)</small></span></a>
+  </div>
+  <div class="jump">
+    <a href="#tablesSection">🪑 โต๊ะ &amp; QR</a>
+    <a href="#promptpaySection">💳 PromptPay</a>
+    <a href="#moveSection">🔄 ย้ายโต๊ะ</a>
+    <a href="#catSection">📂 หมวดหมู่</a>
+    <a href="#menuSection">🍽️ เมนู</a>
+  </div>
+
+  <!-- TABLES & QR -->
+  <div id="tablesSection" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    <div class="section-title" style="margin:0;flex:1;min-width:150px;">🪑 โต๊ะ &amp; QR Code</div>
+    <div class="tbl-tools">
+      <input class="form-input" id="newTableNo" type="number" min="1" max="999" placeholder="เลขโต๊ะ (ว่าง = ถัดไป)" style="width:165px;padding:8px 10px;">
+      <button class="add-btn-hdr" onclick="addTable()">+ เพิ่มโต๊ะ</button>
+      <button class="import-btn-hdr" onclick="printQRs()">🖨️ พิมพ์ QR</button>
+    </div>
+  </div>
+  <div id="qrSection">
+    <div class="qr-url" id="qrBase"></div>
+    <div class="qr-grid" id="qrGrid"><div class="loading">กำลังโหลด...</div></div>
+  </div>
+
   <!-- PROMPTPAY SETTINGS -->
-  <div class="section-title" style="margin-bottom:14px;">💳 ตั้งค่า PromptPay</div>
+  <div id="promptpaySection" class="section-title" style="margin-bottom:14px;">💳 ตั้งค่า PromptPay</div>
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
     <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">เบอร์โทรที่ผูก PromptPay — QR จะแสดงอัตโนมัติในหน้าเช็คบิล</div>
     <div style="display:flex;gap:10px;align-items:flex-end;">
@@ -170,7 +236,7 @@ select.form-input{cursor:pointer;}
   </div>
 
   <!-- MOVE TABLE SECTION -->
-  <div class="section-title" style="margin-bottom:14px;">🪑 ย้ายโต๊ะ</div>
+  <div id="moveSection" class="section-title" style="margin-bottom:14px;">🔄 ย้ายโต๊ะ</div>
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
     <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">ย้ายออเดอร์ทั้งหมดของโต๊ะหนึ่งไปยังอีกโต๊ะ (เฉพาะที่ยังไม่ชำระ)</div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -195,13 +261,13 @@ select.form-input{cursor:pointer;}
   </div>
 
   <!-- CATEGORIES -->
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+  <div id="catSection" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;flex:1;">📂 หมวดหมู่สินค้า</div>
     <button class="add-btn-hdr" style="margin-left:12px;white-space:nowrap;" onclick="openCatModal()">+ เพิ่มหมวด</button>
   </div>
   <div class="cat-list" id="catList"><div class="loading">กำลังโหลด...</div></div>
 
-  <div class="section-title">เมนูทั้งหมด</div>
+  <div id="menuSection" class="section-title">🍽️ เมนูทั้งหมด</div>
   <div class="menu-list" id="menuList"><div class="loading">กำลังโหลด...</div></div>
 </div>
 
@@ -285,7 +351,7 @@ select.form-input{cursor:pointer;}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { requireStaff } from './staff-auth.js';
+import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { getDatabase, ref, onValue, set, update, remove, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -486,18 +552,140 @@ window.savePromptPay = async function(){
   showToast('บันทึกเบอร์ PromptPay แล้ว ✓');
 };
 
-// populate table dropdowns
-for(let i=1;i<=8;i++){
-  ['moveFrom','moveTo'].forEach(id=>{
-    const opt=document.createElement('option');
-    opt.value=i; opt.textContent=`โต๊ะ ${i}`;
-    document.getElementById(id).appendChild(opt);
+// ================= โต๊ะ & QR =================
+// รายชื่อโต๊ะเก็บที่ settings/tables  (ยังไม่เคยตั้งค่า = 8 โต๊ะเริ่มต้น)
+let tablesRaw = null;
+let tables = [...DEFAULT_TABLES];
+let qrToken = 0;
+const customerBase = (()=>{ try{ return new URL('./', location.href).href; }catch(e){ return ''; } })();
+const customerLink = n => `${customerBase}?table=${n}`;
+
+onValue(ref(db,'settings/tables'), snap=>{
+  tablesRaw = snap.val();
+  tables = normalizeTables(tablesRaw);
+  fillMoveSelects();
+  updateMovePreview();
+  renderTables();
+});
+
+function unpaidCount(n){
+  return Object.values(allOrders).filter(o=>o && String(o.table)===String(n) && o.status!=='ชำระแล้ว').length;
+}
+// โต๊ะที่ยังมีออเดอร์ค้าง แม้ไม่อยู่ในรายชื่อ (เช่น QR เก่าที่ยังติดอยู่) ต้องยังย้าย/เช็คบิลได้
+function tablesWithUnpaid(){
+  const set = new Set();
+  Object.values(allOrders).forEach(o=>{
+    if(o && o.status!=='ชำระแล้ว'){ const n=parseInt(o.table,10); if(Number.isInteger(n) && n>=1) set.add(n); }
+  });
+  return [...set];
+}
+function fillMoveSelects(){
+  const fromList = [...new Set([...tables, ...tablesWithUnpaid()])].sort((a,b)=>a-b);
+  [['moveFrom',fromList],['moveTo',tables]].forEach(([id,list])=>{
+    const sel = document.getElementById(id);
+    const sig = list.join(',');
+    if(sel.dataset.sig===sig) return;              // รายชื่อไม่เปลี่ยน ไม่ต้องสร้างใหม่ (กันเมนูที่กำลังเปิดอยู่ปิดเอง)
+    const cur = sel.value;
+    sel.dataset.sig = sig;
+    sel.innerHTML = '<option value="">เลือกโต๊ะ</option>' + list.map(n=>`<option value="${n}">โต๊ะ ${n}</option>`).join('');
+    if(cur && list.includes(Number(cur))) sel.value = cur;
   });
 }
+
+function loadQRLib(){
+  if(window.QRCode) return Promise.resolve(true);
+  return new Promise(res=>{
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    s.onload=()=>res(!!window.QRCode); s.onerror=()=>res(false);
+    setTimeout(()=>res(!!window.QRCode),8000);
+    document.head.appendChild(s);
+  });
+}
+
+async function renderTables(){
+  const my = ++qrToken;
+  const grid = document.getElementById('qrGrid');
+  const base = document.getElementById('qrBase');
+  const web = /^https?:/.test(customerBase);
+  base.className = 'qr-url' + (web ? '' : ' warn');
+  base.innerHTML = web
+    ? `ลิงก์หน้าลูกค้า: <code>${esc(customerBase)}</code> · QR จะพาไปที่ <code>?table=เลขโต๊ะ</code> อัตโนมัติ`
+    : '⚠️ เปิดหน้า Admin จากเว็บจริง (GitHub Pages) เพื่อให้ QR ชี้ไปลิงก์ที่ถูกต้อง';
+
+  if(!tables.length){
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">ยังไม่มีโต๊ะ — กด "+ เพิ่มโต๊ะ" ได้เลยครับ</div>';
+    return;
+  }
+  grid.innerHTML = tables.map(n=>`
+    <div class="qr-card" data-t="${n}">
+      <button class="qr-del" title="ลบโต๊ะ ${n}" onclick="removeTable(${n})">✕</button>
+      <div class="qr-brand">Baan Café</div>
+      <div class="qr-box" id="qrbox-${n}"></div>
+      <div class="qr-tbl">โต๊ะ ${n}</div>
+      <div class="qr-hint">สแกนเพื่อดูเมนู<br>และสั่งอาหาร</div>
+    </div>`).join('');
+
+  const ok = await loadQRLib();
+  if(my !== qrToken) return;                       // มีการเปลี่ยนรายชื่อโต๊ะระหว่างรอ ให้รอบใหม่จัดการต่อ
+  if(!ok){
+    grid.querySelectorAll('.qr-box').forEach(b=>{ b.textContent='โหลด QR ไม่ได้'; });
+    return;
+  }
+  tables.forEach(n=>{
+    new QRCode(document.getElementById('qrbox-'+n), {
+      text: customerLink(n), width:150, height:150,
+      colorDark:'#18120a', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M
+    });
+  });
+}
+
+// เขียนรายชื่อโต๊ะ: ครั้งแรกที่ยังไม่มีโหนด ให้เขียนค่าเริ่มต้น 8 โต๊ะลงไปก่อน แล้วค่อยใส่การเปลี่ยนแปลง
+// _set:true คือตัวกันไม่ให้โหนดว่างเปล่า (ถ้าลบหมดทุกโต๊ะ จะไม่กลับไปใช้ค่าเริ่มต้นเอง)
+function tableUpdate(changes){
+  const base = {_set:true};
+  if(tablesRaw==null) DEFAULT_TABLES.forEach(t=>{ base[t]=true; });
+  return {...base, ...changes};
+}
+
+window.addTable = async function(){
+  const inp = document.getElementById('newTableNo');
+  const raw = inp.value.trim();
+  const n = raw==='' ? (Math.max(0,...tables)+1) : Number(raw);
+  if(!Number.isInteger(n) || n<1 || n>999){ alert('เลขโต๊ะต้องเป็นเลขจำนวนเต็ม 1–999 ครับ'); return; }
+  if(tables.includes(n)){ alert(`มีโต๊ะ ${n} อยู่แล้วครับ`); return; }
+  try{
+    await update(ref(db,'settings/tables'), tableUpdate({[n]:true}));
+    inp.value='';
+    showToast(`เพิ่มโต๊ะ ${n} แล้ว ✓`);
+  }catch(e){ alert('เพิ่มโต๊ะไม่สำเร็จ: '+e.message); }
+};
+
+window.removeTable = async function(n){
+  const unpaid = unpaidCount(n);
+  if(unpaid){
+    alert(`โต๊ะ ${n} ยังมี ${unpaid} ออเดอร์ที่ยังไม่ชำระ\nกรุณาเช็คบิลหรือย้ายโต๊ะก่อนลบครับ`);
+    return;
+  }
+  if(!confirm(`ลบโต๊ะ ${n} ใช่ไหมครับ?\n(ถ้ามี QR ของโต๊ะนี้ติดอยู่ ลูกค้ายังสแกนสั่งได้ ให้เก็บ QR ออกด้วยครับ)`)) return;
+  try{
+    await update(ref(db,'settings/tables'), tableUpdate({[n]:null}));
+    showToast(`ลบโต๊ะ ${n} แล้ว`);
+  }catch(e){ alert('ลบโต๊ะไม่สำเร็จ: '+e.message); }
+};
+
+window.printQRs = function(){
+  if(!tables.length){ alert('ยังไม่มีโต๊ะให้พิมพ์ครับ'); return; }
+  document.body.classList.add('print-qr');
+  const done = ()=>{ document.body.classList.remove('print-qr'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+};
 
 // listen orders for move table preview
 onValue(ref(db,'orders'), snap=>{
   allOrders = snap.val()||{};
+  fillMoveSelects();
   updateMovePreview();
 });
 
