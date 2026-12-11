@@ -85,10 +85,37 @@ html{scroll-behavior:smooth;}
 .preview-table th{background:var(--bg);padding:8px 10px;text-align:left;border-bottom:1.5px solid var(--border);font-weight:600;color:var(--muted);}
 .preview-table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text);}
 .preview-table tr:last-child td{border:none;}
+.preview-table td:last-child{white-space:nowrap;}
 .row-ok{color:var(--brand);}
 .row-err{color:var(--red);}
 .import-actions{display:flex;gap:8px;margin-top:16px;}
 .import-count{font-size:.8rem;color:var(--muted);margin-top:10px;text-align:center;}
+.imp-note{border-radius:10px;padding:10px 12px;font-size:.76rem;line-height:1.7;margin-bottom:10px;}
+.imp-note.info{background:var(--bg);color:var(--muted);}
+.imp-note.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;}
+.imp-note.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;}
+.imp-note b{color:inherit;}
+
+/* ORDERS (ลบออเดอร์) */
+.ord-box{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:26px;}
+.ord-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+.ord-tools select{width:auto;padding:7px 10px;font-size:.8rem;}
+.ord-all{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-left:auto;cursor:pointer;}
+.ord-list{max-height:480px;overflow-y:auto;}
+.ord-row{display:grid;grid-template-columns:22px 92px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border);font-size:.82rem;}
+.ord-row:last-child{border:none;}
+.ord-time{font-size:.72rem;color:var(--muted);line-height:1.5;}
+.ord-time b{display:block;font-size:.84rem;color:var(--text);}
+.ord-items div{padding:1px 0;line-height:1.5;word-break:break-word;}
+.ord-side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.ord-act{display:flex;gap:6px;align-items:center;}
+.ord-tools .i-del:disabled{background:var(--bg);color:var(--muted);opacity:.55;cursor:not-allowed;}
+.ord-total{font-weight:700;}
+.ord-st{font-size:.65rem;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;}
+.ord-note{font-size:.72rem;color:var(--muted);margin-top:10px;}
+.undo-bar{position:fixed;left:50%;bottom:58px;transform:translateX(-50%) translateY(120px);background:var(--text);color:#fff;border-radius:14px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:14px;font-size:.84rem;z-index:998;transition:transform .3s;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw;}
+.undo-bar.show{transform:translateX(-50%) translateY(0);}
+.undo-bar button{background:#f9f9f0;color:#111;border:none;border-radius:9px;padding:6px 14px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;}
 
 .wrap{padding:20px 22px;}
 .section-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
@@ -173,7 +200,7 @@ select.form-input{cursor:pointer;}
     <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
       <div class="drop-icon">📄</div>
       <div class="drop-txt">คลิกหรือลากไฟล์ <strong>CSV / Excel</strong> มาวางได้เลย</div>
-      <div class="drop-sub">รองรับ .csv และ .xlsx</div>
+      <div class="drop-sub">รองรับ .csv และ .xlsx · จาก Excel ให้บันทึกเป็น <b>CSV UTF-8</b> หรือ .xlsx</div>
       <div class="drop-sub" id="catHint"></div>
       <button class="template-btn" onclick="event.stopPropagation();downloadTemplate()">⬇️ โหลด template CSV</button>
     </div>
@@ -182,6 +209,7 @@ select.form-input{cursor:pointer;}
     <div id="previewWrap" style="display:none">
       <div class="preview-wrap">
         <div class="preview-title">ตรวจสอบข้อมูลก่อน import</div>
+        <div id="importNotice"></div>
         <div style="overflow-x:auto;">
           <table class="preview-table">
             <thead><tr><th>#</th><th>ชื่อ</th><th>ราคา</th><th>หมวดหมู่</th><th>คำอธิบาย</th><th>สถานะ</th></tr></thead>
@@ -210,6 +238,7 @@ select.form-input{cursor:pointer;}
     <a href="#tablesSection">🪑 โต๊ะ &amp; QR</a>
     <a href="#promptpaySection">💳 PromptPay</a>
     <a href="#moveSection">🔄 ย้ายโต๊ะ</a>
+    <a href="#ordersSection">🧾 ออเดอร์</a>
     <a href="#catSection">📂 หมวดหมู่</a>
     <a href="#menuSection">🍽️ เมนู</a>
   </div>
@@ -265,6 +294,25 @@ select.form-input{cursor:pointer;}
       </div>
     </div>
     <div id="movePreview" style="margin-top:12px;font-size:.78rem;color:var(--muted);"></div>
+  </div>
+
+  <!-- ORDERS -->
+  <div id="ordersSection" class="section-title" style="margin-bottom:14px;">🧾 ออเดอร์ (ดู/ลบ)</div>
+  <div class="ord-box">
+    <div class="ord-tools">
+      <select class="form-input" id="ordRange">
+        <option value="today">วันนี้</option><option value="yesterday">เมื่อวาน</option>
+        <option value="7d">7 วันล่าสุด</option><option value="all">ทั้งหมด</option>
+      </select>
+      <select class="form-input" id="ordStatus">
+        <option value="all">ทุกสถานะ</option><option value="รอดำเนินการ">รอดำเนินการ</option>
+        <option value="กำลังทำ">กำลังทำ</option><option value="เสร็จแล้ว">เสร็จแล้ว</option><option value="ชำระแล้ว">ชำระแล้ว</option>
+      </select>
+      <button class="i-btn i-del" id="ordDelBtn" disabled>🗑️ ลบที่เลือก (0)</button>
+      <label class="ord-all"><input type="checkbox" id="ordAll"> เลือกทั้งหมดที่แสดง</label>
+    </div>
+    <div class="ord-list" id="ordList"></div>
+    <div class="ord-note" id="ordNote"></div>
   </div>
 
   <!-- CATEGORIES -->
@@ -355,6 +403,7 @@ select.form-input{cursor:pointer;}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="undo-bar" id="undoBar"><span></span><button type="button" onclick="undoDelete()">เลิกทำ</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -559,6 +608,113 @@ window.savePromptPay = async function(){
   showToast('บันทึกเบอร์ PromptPay แล้ว ✓');
 };
 
+// ================= ออเดอร์: ดู / ลบ (มีเลิกทำ 10 วินาที) =================
+const ORD_LIMIT = 200;
+const ORD_ST = {'รอดำเนินการ':['#fff7ed','#ea580c'],'กำลังทำ':['#eff6ff','#2563eb'],'เสร็จแล้ว':['#f0fdf4','#16a34a'],'ชำระแล้ว':['#f5f3ff','#7c3aed']};
+let selectedOrders = new Set();
+let lastDeleted = null, undoTimer = null;
+const p2 = n => String(n).padStart(2,'0');
+
+function filteredOrders(){
+  const now = new Date(), sod = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const range = document.getElementById('ordRange').value, st = document.getElementById('ordStatus').value;
+  let from = 0, to = Infinity;
+  if(range==='today') from = sod;
+  else if(range==='yesterday'){ from = sod-864e5; to = sod; }
+  else if(range==='7d') from = sod-6*864e5;
+  return Object.entries(allOrders).filter(([,o])=>o && typeof o==='object').map(([id,o])=>({id,...o}))
+    .filter(o => typeof o.createdAt==='number' ? (o.createdAt>=from && o.createdAt<to) : range==='all')   // ออเดอร์ที่ข้อมูลเสีย จะเห็นเฉพาะตอนเลือก "ทั้งหมด"
+    .filter(o => st==='all' || o.status===st)
+    .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
+function renderOrdersAdmin(){
+  const list = filteredOrders(), shown = list.slice(0, ORD_LIMIT);
+  const visible = new Set(shown.map(o=>o.id));
+  selectedOrders = new Set([...selectedOrders].filter(id=>visible.has(id)));
+  const box = document.getElementById('ordList');
+  if(!shown.length){ box.innerHTML = '<div class="empty">ไม่มีออเดอร์ในช่วงนี้</div>'; }
+  else box.innerHTML = shown.map(o=>{
+    const d = typeof o.createdAt==='number' ? new Date(o.createdAt) : null;
+    const when = d ? `<b>${d.getDate()}/${d.getMonth()+1} ${p2(d.getHours())}:${p2(d.getMinutes())}</b>` : '<b>ไม่ทราบเวลา</b>';
+    const items = Array.isArray(o.items) ? o.items : [];
+    const [bg,fg] = ORD_ST[o.status] || ['#f3f4f6','#6b7280'];
+    return `<div class="ord-row" data-id="${esc(o.id)}">
+      <input type="checkbox" class="ord-chk" data-id="${esc(o.id)}" ${selectedOrders.has(o.id)?'checked':''} aria-label="เลือกออเดอร์">
+      <div class="ord-time">${when}โต๊ะ ${esc(o.table)}</div>
+      <div class="ord-items">${items.map(i=>`<div>${esc(i&&i.name)} <span style="color:var(--muted)">฿${esc(i&&i.price)}</span></div>`).join('')}</div>
+      <div class="ord-side">
+        <div class="ord-total">฿${esc(o.total)}</div>
+        <div class="ord-act"><span class="ord-st" style="background:${bg};color:${fg}">${esc(o.status||'-')}</span>
+        <button class="i-btn i-del ord-del" data-id="${esc(o.id)}" title="ลบออเดอร์นี้">🗑️ ลบ</button></div>
+      </div></div>`;
+  }).join('');
+  const sum = list.reduce((t,o)=>t+(Number(o.total)||0),0);
+  document.getElementById('ordNote').textContent = list.length>ORD_LIMIT
+    ? `แสดง ${ORD_LIMIT} จาก ${list.length} ออเดอร์ล่าสุด — เลือกช่วงเวลา/สถานะให้แคบลงเพื่อดูส่วนที่เหลือ`
+    : `${list.length} ออเดอร์ · ยอดรวม ฿${sum.toLocaleString('th-TH')}`;
+  updateOrdControls(shown);
+}
+function updateOrdControls(shown){
+  shown = shown || filteredOrders().slice(0, ORD_LIMIT);
+  const n = selectedOrders.size;
+  const btn = document.getElementById('ordDelBtn');
+  btn.disabled = n===0; btn.textContent = `🗑️ ลบที่เลือก (${n})`;
+  const all = document.getElementById('ordAll');
+  all.checked = shown.length>0 && n===shown.length;
+}
+document.getElementById('ordList').addEventListener('change', e=>{
+  const c = e.target.closest('.ord-chk'); if(!c) return;
+  if(c.checked) selectedOrders.add(c.dataset.id); else selectedOrders.delete(c.dataset.id);
+  updateOrdControls();
+});
+document.getElementById('ordList').addEventListener('click', e=>{
+  const b = e.target.closest('.ord-del'); if(b) deleteOrders([b.dataset.id]);
+});
+document.getElementById('ordAll').addEventListener('change', e=>{
+  selectedOrders = e.target.checked ? new Set(filteredOrders().slice(0,ORD_LIMIT).map(o=>o.id)) : new Set();
+  renderOrdersAdmin();
+});
+['ordRange','ordStatus'].forEach(id=>document.getElementById(id).addEventListener('change', ()=>{ selectedOrders = new Set(); renderOrdersAdmin(); }));
+document.getElementById('ordDelBtn').addEventListener('click', ()=>deleteOrders([...selectedOrders]));
+
+async function deleteOrders(ids){
+  const picked = ids.map(id=>[id, allOrders[id]]).filter(([,o])=>o);
+  if(!picked.length) return;
+  const sum = picked.reduce((t,[,o])=>t+(Number(o.total)||0),0);
+  const paid = picked.filter(([,o])=>o.status==='ชำระแล้ว').length, open = picked.length - paid;
+  let msg = `ลบ ${picked.length} ออเดอร์ (รวม ฿${sum.toLocaleString('th-TH')}) ใช่ไหมครับ?`;
+  if(paid) msg += `\n• ${paid} ออเดอร์ที่ชำระแล้ว จะหายจากรายงานยอดขายด้วย`;
+  if(open) msg += `\n• ${open} ออเดอร์ที่ยังไม่ชำระ จะหายจากหน้าครัวและหน้าเช็คบิล`;
+  msg += '\n\n(เลิกทำได้ภายใน 10 วินาทีหลังลบ)';
+  if(!confirm(msg)) return;
+  const backup = {};
+  picked.forEach(([id,o])=>{ backup[id] = JSON.parse(JSON.stringify(o)); });
+  try{
+    await Promise.all(picked.map(([id])=>remove(ref(db,`orders/${id}`))));
+  }catch(e){ alert('ลบไม่สำเร็จ: '+e.message); return; }
+  selectedOrders = new Set();
+  const bar = document.getElementById('undoBar');
+  const merged = bar.classList.contains('show') && lastDeleted ? {...lastDeleted, ...backup} : backup;   // ลบต่อเนื่องภายใน 10 วิ เลิกทำได้ทั้งหมด
+  showUndo(merged);
+}
+function showUndo(backup){
+  lastDeleted = backup;
+  const bar = document.getElementById('undoBar');
+  bar.querySelector('span').textContent = `ลบ ${Object.keys(backup).length} ออเดอร์แล้ว`;
+  bar.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(()=>{ bar.classList.remove('show'); lastDeleted = null; }, 10000);
+}
+window.undoDelete = async function(){
+  const backup = lastDeleted; if(!backup) return;
+  clearTimeout(undoTimer); lastDeleted = null;
+  document.getElementById('undoBar').classList.remove('show');
+  try{
+    await Promise.all(Object.entries(backup).map(([id,o])=>set(ref(db,`orders/${id}`), o)));
+    showToast(`กู้คืน ${Object.keys(backup).length} ออเดอร์แล้ว ✓`);
+  }catch(e){ alert('กู้คืนไม่สำเร็จ: '+e.message); }
+};
+
 // ================= โต๊ะ & QR =================
 // รายชื่อโต๊ะเก็บที่ settings/tables  (ยังไม่เคยตั้งค่า = 8 โต๊ะเริ่มต้น)
 let tablesRaw = null;
@@ -694,6 +850,7 @@ onValue(ref(db,'orders'), snap=>{
   allOrders = snap.val()||{};
   fillMoveSelects();
   updateMovePreview();
+  renderOrdersAdmin();
 });
 
 document.getElementById('moveFrom').addEventListener('change', updateMovePreview);
@@ -962,6 +1119,7 @@ window.closeImport = function(){
 };
 window.resetImport = function(){
   parsedRows=[];
+  document.getElementById('importNotice').innerHTML='';
   document.getElementById('previewWrap').style.display='none';
   document.getElementById('csvFile').value='';
   dz.classList.remove('drag');
@@ -977,34 +1135,72 @@ window.downloadTemplate = function(){
   a.download='baan-cafe-menu-template.csv'; a.click();
 };
 
+// ---------- อ่านไฟล์ CSV / Excel ----------
+// รองรับ: UTF-8 (มี/ไม่มี BOM), UTF-16, ANSI ไทย (windows-874 ที่ Excel ไทยบันทึกให้),
+//         ตัวคั่น , ; หรือแท็บ, ช่องที่มีเครื่องหมายคำพูด/ขึ้นบรรทัดใหม่ และ .xlsx
+function decodeBuffer(buf){
+  const u8 = new Uint8Array(buf);
+  if(u8[0]===0xEF && u8[1]===0xBB && u8[2]===0xBF) return {text:new TextDecoder('utf-8').decode(u8.subarray(3)), enc:'UTF-8'};
+  if(u8[0]===0xFF && u8[1]===0xFE) return {text:new TextDecoder('utf-16le').decode(u8.subarray(2)), enc:'UTF-16'};
+  if(u8[0]===0xFE && u8[1]===0xFF) return {text:new TextDecoder('utf-16be').decode(u8.subarray(2)), enc:'UTF-16'};
+  try{ return {text:new TextDecoder('utf-8',{fatal:true}).decode(u8), enc:'UTF-8'}; }
+  catch(e){ return {text:new TextDecoder('windows-874').decode(u8), enc:'ANSI ไทย (windows-874)'}; }
+}
+const DELIM_NAMES = {',':'จุลภาค ( , )', ';':'เซมิโคลอน ( ; )', '\t':'แท็บ'};
+function parseDelimited(text){
+  text = text.replace(/^\uFEFF/,'');
+  const first = text.split(/\r?\n/,1)[0] || '';
+  const counts = {',':0, ';':0, '\t':0};
+  let q = false;
+  for(const ch of first){ if(ch==='"') q=!q; else if(!q && Object.prototype.hasOwnProperty.call(counts,ch)) counts[ch]++; }
+  const delim = Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  const rows = []; let row = [], cell = '', inQ = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(inQ){
+      if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else inQ=false; }
+      else cell += c;
+    } else if(c==='"') inQ = true;
+    else if(c===delim){ row.push(cell); cell=''; }
+    else if(c==='\n' || c==='\r'){ if(c==='\r' && text[i+1]==='\n') i++; row.push(cell); cell=''; rows.push(row); row=[]; }
+    else cell += c;
+  }
+  if(cell!=='' || row.length){ row.push(cell); rows.push(row); }
+  return {rows: rows.filter(r=>r.some(x=>String(x).trim()!=='')), delim};
+}
+const COLS = {
+  name:['name','ชื่อ','ชื่อเมนู','เมนู'], price:['price','ราคา'], category:['category','หมวดหมู่','หมวด'],
+  desc:['desc','description','คำอธิบาย','รายละเอียด'], image:['image','รูปภาพ','รูป','image url','url']
+};
+const normKey = k => String(k==null?'':k).replace(/^\uFEFF/,'').trim().toLowerCase();
+const pick = (rec,names) => { for(const n of names){ if(rec[n]!==undefined && String(rec[n]).trim()!=='') return rec[n]; } return ''; };
+const hasCol = (keys,names) => names.some(n=>keys.includes(n));
+
 window.handleFile = async function(file){
   if(!file) return;
-  const ext=file.name.split('.').pop().toLowerCase();
+  const ext = file.name.split('.').pop().toLowerCase();
+  const buf = await file.arrayBuffer();
   if(ext==='xlsx'){
-    // load SheetJS
     if(!window.XLSX){
       await new Promise(res=>{
-        const s=document.createElement('script');
-        s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-        s.onload=res; document.head.appendChild(s);
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        sc.onload = res; sc.onerror = res; setTimeout(res, 8000);
+        document.head.appendChild(sc);
       });
     }
-    const buf=await file.arrayBuffer();
-    const wb=XLSX.read(buf,{type:'array'});
-    const ws=wb.Sheets[wb.SheetNames[0]];
-    const data=XLSX.utils.sheet_to_json(ws,{defval:''});
-    parseRows(data);
+    if(!window.XLSX){ parseRows([], {source:'Excel (.xlsx)', fatal:'โหลดตัวอ่านไฟล์ Excel ไม่ได้ กรุณาต่ออินเทอร์เน็ต หรือใช้ไฟล์ CSV แทน'}); return; }
+    const wb = XLSX.read(buf, {type:'array'});
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+    const recs = raw.map(r=>{ const o={}; Object.keys(r).forEach(k=>{ o[normKey(k)] = r[k]; }); return o; });
+    parseRows(recs, {source:'Excel (.xlsx)'});
   } else {
-    const text=await file.text();
-    const lines=text.split('\n').filter(l=>l.trim());
-    const headers=lines[0].split(',').map(h=>h.trim().replace(/^["']|["']$/g,'').toLowerCase());
-    const data=lines.slice(1).map(line=>{
-      const vals=line.match(/(".*?"|[^,]+)(?=,|$)/g)||line.split(',');
-      const obj={};
-      headers.forEach((h,i)=>{ obj[h]=(vals[i]||'').trim().replace(/^["']|["']$/g,''); });
-      return obj;
-    });
-    parseRows(data);
+    const {text, enc} = decodeBuffer(buf);
+    const {rows, delim} = parseDelimited(text);
+    if(!rows.length){ parseRows([], {source:enc, fatal:'ไฟล์ว่างเปล่า'}); return; }
+    const keys = rows[0].map(normKey);
+    const recs = rows.slice(1).map(r=>{ const o={}; keys.forEach((k,i)=>{ if(k) o[k] = String(r[i]==null?'':r[i]).trim(); }); return o; });
+    parseRows(recs, {source:`${enc} · ตัวคั่น: ${DELIM_NAMES[delim]}`, keys});
   }
 };
 
@@ -1017,34 +1213,69 @@ function resolveCat(raw){
   }
   return '';
 }
-function parseRows(data){
-  parsedRows=data.map((r,i)=>{
-    const name=r.name||r['ชื่อ']||r['ชื่อเมนู']||'';
-    const price=parseFloat(r.price||r['ราคา']||0);
-    const rawCat=(r.category||r['หมวดหมู่']||'');
-    const category=resolveCat(rawCat);
-    const desc=r.desc||r['คำอธิบาย']||r.description||'';
-    const image=r.image||r['รูปภาพ']||'';
-    const valid=!!name && !isNaN(price) && price>0 && !!category;
-    const reason=!category?'ไม่พบหมวดหมู่':'ข้อมูลไม่ครบ';
-    return {name,price,category,rawCat,desc,image,valid,reason};
-  }).filter(r=>r.name);
+const isGarbled = v => /\uFFFD/.test(v) || /\?{2,}/.test(v);   // ภาษาไทยที่ถูกบันทึกผิดรูปแบบจะกลายเป็น ? หรือ �
+function parseRows(records, info){
+  info = info || {};
+  const keys = records.length ? Object.keys(records[0]) : (info.keys || []);
+  const note = document.getElementById('importNotice');
+  const box = (cls,html)=>`<div class="imp-note ${cls}">${html}</div>`;
+  let html = box('info', `อ่านไฟล์แบบ: <b>${esc(info.source||'-')}</b> · ${records.length} แถว`);
 
-  const ok=parsedRows.filter(r=>r.valid).length;
-  const err=parsedRows.length-ok;
-  document.getElementById('previewBody').innerHTML=parsedRows.map((r,i)=>`
+  const fatal = info.fatal || ((!hasCol(keys,COLS.name) || !hasCol(keys,COLS.price))
+    ? `อ่านหัวตารางไม่ออก — ต้องมีคอลัมน์ <b>name</b> และ <b>price</b> (ถ้ามี category, desc, image ก็ใส่ได้)<br>คอลัมน์ที่พบในไฟล์: ${keys.length?esc(keys.join(' | ')):'(ไม่มี)'}<br>ถ้าเห็นเป็นช่องเดียวยาวๆ แปลว่าไฟล์ไม่ได้คั่นด้วย , ให้บันทึกใหม่เป็น CSV UTF-8 หรือ .xlsx`
+    : '');
+  if(fatal){
+    parsedRows = [];
+    document.getElementById('previewBody').innerHTML = '';
+    note.innerHTML = html + box('err','❌ '+fatal);
+    document.getElementById('importCount').textContent = '';
+    const b = document.getElementById('importConfirmBtn'); b.textContent='✓ Import'; b.disabled = true;
+    document.getElementById('previewWrap').style.display = 'block';
+    return;
+  }
+
+  parsedRows = records.map(r=>{
+    const name = String(pick(r,COLS.name)).trim();
+    const price = parseFloat(String(pick(r,COLS.price)).replace(/[฿,\s]/g,''));
+    const rawCat = String(pick(r,COLS.category)).trim();
+    const category = resolveCat(rawCat);
+    const desc = String(pick(r,COLS.desc)).trim();
+    let image = String(pick(r,COLS.image)).trim();
+    if(/\/$/.test(image)) image = '';                        // ลิงก์ที่ลงท้ายด้วย / เป็นโฟลเดอร์ ไม่ใช่ไฟล์รูป
+    const bad = isGarbled(name) || isGarbled(rawCat);
+    const valid = !bad && !!name && !isNaN(price) && price>0 && !!category;
+    const reason = bad ? 'ภาษาไทยกลายเป็น ?' : !name ? 'ไม่มีชื่อ' : (isNaN(price)||price<=0) ? 'ราคาไม่ถูกต้อง' : !category ? 'ไม่พบหมวดหมู่' : 'ข้อมูลไม่ครบ';
+    return {name,price,category,rawCat,desc,image,valid,reason,bad};
+  }).filter(r=>r.name || r.rawCat || r.desc || r.image || !isNaN(r.price));
+
+  const ok = parsedRows.filter(r=>r.valid).length;
+  const err = parsedRows.length - ok;
+  const bad = parsedRows.filter(r=>r.bad).length;
+  if(bad){
+    html += box('warn', `⚠️ <b>${bad} แถวมีภาษาไทยกลายเป็น ?</b> — ข้อมูลหายไปตั้งแต่ตอนบันทึกไฟล์ จึงนำเข้าไม่ได้<br>
+      วิธีแก้ที่ต้นทาง: ใน Excel เลือก <b>ไฟล์ → บันทึกเป็น → “CSV UTF-8 (Comma delimited)”</b> (ไม่ใช่ “CSV (Comma delimited)” เฉยๆ) หรือบันทึกเป็น <b>.xlsx</b> หรือใช้ Google Sheets → ไฟล์ → ดาวน์โหลด → CSV<br>
+      ไฟล์ที่เปิดแล้วเห็น ? อยู่แล้วกู้ภาษาไทยกลับไม่ได้ ต้องใช้ไฟล์ต้นฉบับบันทึกใหม่`);
+  }
+  const unknown = [...new Set(parsedRows.filter(r=>!r.bad && r.name && !r.category && r.rawCat).map(r=>r.rawCat))];
+  if(unknown.length){
+    html += box('warn', `ℹ️ หมวดหมู่ที่ยังไม่มีในระบบ: <b>${unknown.map(esc).join(', ')}</b><br>เพิ่มหมวดเหล่านี้ที่ส่วน “หมวดหมู่สินค้า” ก่อน แล้วเลือกไฟล์อีกครั้ง (แถวเหล่านี้จะถูกข้ามถ้ายังไม่เพิ่ม)`);
+  }
+  note.innerHTML = html;
+
+  document.getElementById('previewBody').innerHTML = parsedRows.map((r,i)=>`
     <tr>
       <td>${i+1}</td>
       <td>${esc(r.name)}</td>
-      <td>฿${esc(r.price)}</td>
+      <td>฿${esc(isNaN(r.price)?'-':r.price)}</td>
       <td>${r.category?esc(catLabelOf(r.category)):esc(r.rawCat)}</td>
       <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.desc)}</td>
-      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ '+r.reason}</td>
+      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ '+esc(r.reason)}</td>
     </tr>`).join('');
-  document.getElementById('importCount').textContent=
+  document.getElementById('importCount').textContent =
     `พร้อม import ${ok} รายการ${err?` · ข้ามที่มีปัญหา ${err} รายการ`:''}`;
-  document.getElementById('importConfirmBtn').textContent=`✓ Import ${ok} เมนู`;
-  document.getElementById('previewWrap').style.display='block';
+  const btn = document.getElementById('importConfirmBtn');
+  btn.textContent = `✓ Import ${ok} เมนู`; btn.disabled = ok===0;
+  document.getElementById('previewWrap').style.display = 'block';
 }
 
 window.confirmImport = async function(){
