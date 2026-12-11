@@ -106,7 +106,9 @@ html{scroll-behavior:smooth;}
 .ord-row:last-child{border:none;}
 .ord-time{font-size:.72rem;color:var(--muted);line-height:1.5;}
 .ord-time b{display:block;font-size:.84rem;color:var(--text);}
-.ord-items div{padding:1px 0;line-height:1.5;word-break:break-word;}
+.ord-items .ord-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:2px 0;line-height:1.5;word-break:break-word;}
+.ord-x{flex-shrink:0;border:1px solid var(--border);background:var(--bg);color:var(--muted);border-radius:7px;width:22px;height:22px;font-size:.7rem;line-height:1;cursor:pointer;}
+.ord-x:hover{background:var(--red-bg);color:var(--red);border-color:#fecaca;}
 .ord-side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
 .ord-act{display:flex;gap:6px;align-items:center;}
 .ord-tools .i-del:disabled{background:var(--bg);color:var(--muted);opacity:.55;cursor:not-allowed;}
@@ -612,8 +614,9 @@ window.savePromptPay = async function(){
 const ORD_LIMIT = 200;
 const ORD_ST = {'รอดำเนินการ':['#fff7ed','#ea580c'],'กำลังทำ':['#eff6ff','#2563eb'],'เสร็จแล้ว':['#f0fdf4','#16a34a'],'ชำระแล้ว':['#f5f3ff','#7c3aed']};
 let selectedOrders = new Set();
-let lastDeleted = null, undoTimer = null;
+let undoOps = [], undoTimer = null;   // เก็บการลบล่าสุดไว้เลิกทำ: {type:'order',id,data} หรือ {type:'items',id,items,total}
 const p2 = n => String(n).padStart(2,'0');
+const itemsOf = o => Array.isArray(o.items) ? o.items : (o.items && typeof o.items==='object' ? Object.values(o.items) : []);
 
 function filteredOrders(){
   const now = new Date(), sod = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -636,12 +639,12 @@ function renderOrdersAdmin(){
   else box.innerHTML = shown.map(o=>{
     const d = typeof o.createdAt==='number' ? new Date(o.createdAt) : null;
     const when = d ? `<b>${d.getDate()}/${d.getMonth()+1} ${p2(d.getHours())}:${p2(d.getMinutes())}</b>` : '<b>ไม่ทราบเวลา</b>';
-    const items = Array.isArray(o.items) ? o.items : [];
+    const items = itemsOf(o);
     const [bg,fg] = ORD_ST[o.status] || ['#f3f4f6','#6b7280'];
     return `<div class="ord-row" data-id="${esc(o.id)}">
       <input type="checkbox" class="ord-chk" data-id="${esc(o.id)}" ${selectedOrders.has(o.id)?'checked':''} aria-label="เลือกออเดอร์">
       <div class="ord-time">${when}โต๊ะ ${esc(o.table)}</div>
-      <div class="ord-items">${items.map(i=>`<div>${esc(i&&i.name)} <span style="color:var(--muted)">฿${esc(i&&i.price)}</span></div>`).join('')}</div>
+      <div class="ord-items">${items.map((i,n)=>`<div class="ord-item"><span>${esc(i&&i.name)} <span style="color:var(--muted)">฿${esc(i&&i.price)}</span></span><button class="ord-x" data-id="${esc(o.id)}" data-i="${n}" title="ลบเฉพาะรายการนี้" aria-label="ลบรายการ">✕</button></div>`).join('')}</div>
       <div class="ord-side">
         <div class="ord-total">฿${esc(o.total)}</div>
         <div class="ord-act"><span class="ord-st" style="background:${bg};color:${fg}">${esc(o.status||'-')}</span>
@@ -668,6 +671,7 @@ document.getElementById('ordList').addEventListener('change', e=>{
   updateOrdControls();
 });
 document.getElementById('ordList').addEventListener('click', e=>{
+  const x = e.target.closest('.ord-x'); if(x){ deleteOrderItem(x.dataset.id, Number(x.dataset.i)); return; }
   const b = e.target.closest('.ord-del'); if(b) deleteOrders([b.dataset.id]);
 });
 document.getElementById('ordAll').addEventListener('change', e=>{
@@ -677,41 +681,66 @@ document.getElementById('ordAll').addEventListener('change', e=>{
 ['ordRange','ordStatus'].forEach(id=>document.getElementById(id).addEventListener('change', ()=>{ selectedOrders = new Set(); renderOrdersAdmin(); }));
 document.getElementById('ordDelBtn').addEventListener('click', ()=>deleteOrders([...selectedOrders]));
 
-async function deleteOrders(ids){
+async function deleteOrders(ids, opts){
+  opts = opts || {};
   const picked = ids.map(id=>[id, allOrders[id]]).filter(([,o])=>o);
   if(!picked.length) return;
   const sum = picked.reduce((t,[,o])=>t+(Number(o.total)||0),0);
   const paid = picked.filter(([,o])=>o.status==='ชำระแล้ว').length, open = picked.length - paid;
-  let msg = `ลบ ${picked.length} ออเดอร์ (รวม ฿${sum.toLocaleString('th-TH')}) ใช่ไหมครับ?`;
+  let msg = (opts.lead ? opts.lead+'\n\n' : '') + `ลบ ${picked.length} ออเดอร์ (รวม ฿${sum.toLocaleString('th-TH')}) ใช่ไหมครับ?`;
   if(paid) msg += `\n• ${paid} ออเดอร์ที่ชำระแล้ว จะหายจากรายงานยอดขายด้วย`;
   if(open) msg += `\n• ${open} ออเดอร์ที่ยังไม่ชำระ จะหายจากหน้าครัวและหน้าเช็คบิล`;
   msg += '\n\n(เลิกทำได้ภายใน 10 วินาทีหลังลบ)';
   if(!confirm(msg)) return;
-  const backup = {};
-  picked.forEach(([id,o])=>{ backup[id] = JSON.parse(JSON.stringify(o)); });
+  const ops = picked.map(([id,o])=>({type:'order', id, data: JSON.parse(JSON.stringify(o))}));
   try{
     await Promise.all(picked.map(([id])=>remove(ref(db,`orders/${id}`))));
   }catch(e){ alert('ลบไม่สำเร็จ: '+e.message); return; }
   selectedOrders = new Set();
-  const bar = document.getElementById('undoBar');
-  const merged = bar.classList.contains('show') && lastDeleted ? {...lastDeleted, ...backup} : backup;   // ลบต่อเนื่องภายใน 10 วิ เลิกทำได้ทั้งหมด
-  showUndo(merged);
+  pushUndo(ops);
 }
-function showUndo(backup){
-  lastDeleted = backup;
+
+// ลบเฉพาะบางรายการในออเดอร์ (ยอดรวมของออเดอร์คำนวณใหม่จากรายการที่เหลือ)
+async function deleteOrderItem(id, idx){
+  const o = allOrders[id]; if(!o) return;
+  const items = itemsOf(o);
+  const it = items[idx]; if(!it) return;
+  if(items.length <= 1){        // ออเดอร์ต้องมีอย่างน้อย 1 รายการ → รายการสุดท้าย = ลบทั้งออเดอร์
+    return deleteOrders([id], {lead:`ออเดอร์โต๊ะ ${o.table} เหลือรายการเดียว (“${it.name}”) จึงต้องลบทั้งออเดอร์`});
+  }
+  const rest = items.filter((_,n)=>n!==idx);
+  const oldTotal = Number(o.total)||items.reduce((t,x)=>t+(Number(x&&x.price)||0),0);
+  const newTotal = rest.reduce((t,x)=>t+(Number(x&&x.price)||0),0);
+  let msg = `ลบรายการ “${it.name}” (฿${Number(it.price)||0}) ออกจากออเดอร์โต๊ะ ${o.table} ใช่ไหมครับ?\nยอดออเดอร์จะเปลี่ยนจาก ฿${oldTotal.toLocaleString('th-TH')} เป็น ฿${newTotal.toLocaleString('th-TH')}`;
+  if(o.status==='ชำระแล้ว') msg += '\n• ออเดอร์นี้ชำระแล้ว ยอดในรายงานยอดขายจะลดลงตามนี้';
+  msg += '\n\n(เลิกทำได้ภายใน 10 วินาทีหลังลบ)';
+  if(!confirm(msg)) return;
+  const op = {type:'items', id, items: JSON.parse(JSON.stringify(items)), total: o.total};
+  try{
+    await update(ref(db,`orders/${id}`), {items: rest, total: newTotal});
+  }catch(e){ alert('ลบรายการไม่สำเร็จ: '+e.message); return; }
+  pushUndo([op]);
+}
+
+function pushUndo(ops){
   const bar = document.getElementById('undoBar');
-  bar.querySelector('span').textContent = `ลบ ${Object.keys(backup).length} ออเดอร์แล้ว`;
+  undoOps = (bar.classList.contains('show') ? undoOps : []).concat(ops);   // ลบต่อเนื่องภายใน 10 วิ เลิกทำได้ทั้งหมดรวดเดียว
+  const nO = undoOps.filter(x=>x.type==='order').length, nI = undoOps.filter(x=>x.type==='items').length;
+  bar.querySelector('span').textContent = nI===0 ? `ลบ ${nO} ออเดอร์แล้ว` : nO===0 ? `ลบ ${nI} รายการแล้ว` : `ลบ ${nO} ออเดอร์ และ ${nI} รายการแล้ว`;
   bar.classList.add('show');
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(()=>{ bar.classList.remove('show'); lastDeleted = null; }, 10000);
+  undoTimer = setTimeout(()=>{ bar.classList.remove('show'); undoOps = []; }, 10000);
 }
 window.undoDelete = async function(){
-  const backup = lastDeleted; if(!backup) return;
-  clearTimeout(undoTimer); lastDeleted = null;
+  const ops = undoOps; if(!ops.length) return;
+  clearTimeout(undoTimer); undoOps = [];
   document.getElementById('undoBar').classList.remove('show');
   try{
-    await Promise.all(Object.entries(backup).map(([id,o])=>set(ref(db,`orders/${id}`), o)));
-    showToast(`กู้คืน ${Object.keys(backup).length} ออเดอร์แล้ว ✓`);
+    for(const op of [...ops].reverse()){    // ย้อนกลับจากล่าสุดไปเก่าสุด
+      if(op.type==='order') await set(ref(db,`orders/${op.id}`), op.data);
+      else await update(ref(db,`orders/${op.id}`), {items: op.items, total: op.total});   // คืนเฉพาะรายการ/ยอด ไม่ทับสถานะที่ครัวอาจเปลี่ยนไปแล้ว
+    }
+    showToast('กู้คืนแล้ว ✓');
   }catch(e){ alert('กู้คืนไม่สำเร็จ: '+e.message); }
 };
 
