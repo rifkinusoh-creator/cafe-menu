@@ -24,6 +24,17 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .tbl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
 .tbl-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 8px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s;}
 .tbl-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;}
+/* สถานะโต๊ะ */
+.tbl-btn{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.tbl-st{font-size:.64rem;font-weight:600;color:var(--muted);}
+.tbl-btn.free{border-style:dashed;background:var(--white);}
+.tbl-btn.st-w{border-color:#fed7aa;background:#fff7ed;} .tbl-btn.st-w .tbl-st{color:#ea580c;}
+.tbl-btn.st-c{border-color:#bfdbfe;background:#eff6ff;} .tbl-btn.st-c .tbl-st{color:#2563eb;}
+.tbl-btn.st-d{border-color:#bbf7d0;background:var(--green-bg);} .tbl-btn.st-d .tbl-st{color:var(--green);}
+.tbl-btn.tbl-btn.on{background:var(--brand);border-color:var(--brand);border-style:solid;color:#fff;} /* ให้สีตอนเลือกชนะสีสถานะ */
+.tbl-btn.on .tbl-st{color:#fff;}
+.tbl-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.65rem;color:var(--muted);margin:-8px 0 12px;}
+.tbl-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;}
 .open-btn{width:100%;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:14px;font-family:'Noto Sans Thai',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;}
 .open-btn:disabled{opacity:.4;cursor:not-allowed;}
 
@@ -85,6 +96,12 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   <div class="sel-card">
     <div class="sel-title">เช็คบิล</div>
     <div class="sel-sub">เลือกโต๊ะที่ต้องการออกบิลครับ</div>
+    <div class="tbl-legend">
+      <span><i style="background:#c9c5b8"></i>ว่าง</span>
+      <span><i style="background:#ea580c"></i>รอทำ</span>
+      <span><i style="background:#2563eb"></i>กำลังทำ</span>
+      <span><i style="background:#16a34a"></i>สำเร็จ (รอเช็คบิล)</span>
+    </div>
     <div class="tbl-grid" id="tblGrid"></div>
     <button class="open-btn" id="openBtn" onclick="openBill()" disabled>เปิดบิล →</button>
   </div>
@@ -172,14 +189,26 @@ function renderTableButtons(){
   });
   const list = [...nums].sort((a,b)=>a-b);
   const grid = document.getElementById('tblGrid');
-  const sig = list.join(',');
-  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
+
+  // สถานะโต๊ะ จากออเดอร์ที่ยังไม่ชำระ: ว่าง / รอทำ / กำลังทำ / สำเร็จ
+  const stOf = {};
+  list.forEach(i=>{
+    const os = Object.values(allOrders).filter(o=>o && String(o.table)===String(i) && o.status!=='ชำระแล้ว');
+    if(!os.length) stOf[i]={cls:'free',label:'ว่าง'};
+    else if(os.some(o=>o.status==='รอดำเนินการ')) stOf[i]={cls:'st-w',label:'รอทำ'};
+    else if(os.some(o=>o.status==='กำลังทำ')) stOf[i]={cls:'st-c',label:'กำลังทำ'};
+    else stOf[i]={cls:'st-d',label:'สำเร็จ'};
+  });
+
+  const sig = list.map(i=>i+':'+stOf[i].cls).join(',');
+  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน (รายชื่อโต๊ะและสถานะ) ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
   grid.dataset.sig = sig;
   grid.innerHTML = '';
   if(!list.length){ grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:.82rem;text-align:center;padding:10px 0;">ยังไม่มีโต๊ะ — เพิ่มได้ที่หน้า Admin</div>'; return; }
   list.forEach(i=>{
     const btn=document.createElement('button');
-    btn.className='tbl-btn'+(i===selectedTable?' on':''); btn.textContent=`โต๊ะ ${i}`;
+    btn.className='tbl-btn '+stOf[i].cls+(i===selectedTable?' on':'');
+    btn.innerHTML=`<span>โต๊ะ ${i}</span><span class="tbl-st">${stOf[i].label}</span>`;
     btn.onclick=function(){
       selectedTable=i;
       document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
