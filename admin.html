@@ -42,6 +42,17 @@ html{scroll-behavior:smooth;}
 .jump{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px;}
 .jump a{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:5px 13px;font-size:.76rem;color:var(--muted);text-decoration:none;}
 .jump a:hover{border-color:var(--brand);color:var(--brand);}
+.jump-btn{background:none;border:none;color:var(--muted);font-family:inherit;font-size:.74rem;cursor:pointer;padding:5px 6px;text-decoration:underline;}
+.jump-btn:hover{color:var(--text);}
+.jump-first{margin-left:auto;}
+
+/* ย่อ/ขยายแต่ละส่วน */
+.sec-title{cursor:pointer;user-select:none;-webkit-user-select:none;}
+.sec-title:hover{color:var(--brand-mid);}
+.sec-title:focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:6px;}
+.sec-title::before{content:'▾';display:inline-block;color:var(--muted);transition:transform .15s;}
+.sec.collapsed .sec-title::before{transform:rotate(-90deg);}
+.sec.collapsed .sec-body, .sec.collapsed .sec-tools{display:none;}
 
 /* TABLES & QR */
 .tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
@@ -61,7 +72,9 @@ html{scroll-behavior:smooth;}
 @media print{
   body.print-qr{background:#fff;padding:0;}
   body.print-qr .hdr, body.print-qr #sa-dock, body.print-qr .toast{display:none!important;}
-  body.print-qr .wrap > *:not(#qrSection){display:none!important;}
+  body.print-qr .wrap > *:not(.sec-tables){display:none!important;}
+  body.print-qr .sec-tables .sec-head{display:none!important;}
+  body.print-qr .sec-tables .sec-body{display:block!important;}
   body.print-qr .qr-url, body.print-qr .qr-del{display:none!important;}
   body.print-qr .qr-grid{grid-template-columns:repeat(3,1fr);gap:12px;margin:0;}
   body.print-qr .qr-card{break-inside:avoid;page-break-inside:avoid;}
@@ -243,24 +256,32 @@ select.form-input{cursor:pointer;}
     <a href="#ordersSection">🧾 ออเดอร์</a>
     <a href="#catSection">📂 หมวดหมู่</a>
     <a href="#menuSection">🍽️ เมนู</a>
+    <button type="button" class="jump-btn jump-first" onclick="setAllSections(true)" title="ย่อทุกส่วน">⊟ ย่อทั้งหมด</button>
+    <button type="button" class="jump-btn" onclick="setAllSections(false)" title="ขยายทุกส่วน">⊞ ขยายทั้งหมด</button>
   </div>
 
   <!-- TABLES & QR -->
-  <div id="tablesSection" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;flex:1;min-width:150px;">🪑 โต๊ะ &amp; QR Code</div>
-    <div class="tbl-tools">
+  <section class="sec sec-tables" data-sec="tables">
+  <div id="tablesSection" class="sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    <div class="section-title sec-title" style="margin:0;flex:1;min-width:150px;">🪑 โต๊ะ &amp; QR Code</div>
+    <div class="tbl-tools sec-tools">
       <input class="form-input" id="newTableNo" type="number" min="1" max="999" placeholder="เลขโต๊ะ (ว่าง = ถัดไป)" style="width:165px;padding:8px 10px;">
       <button class="add-btn-hdr" onclick="addTable()">+ เพิ่มโต๊ะ</button>
       <button class="import-btn-hdr" onclick="printQRs()">🖨️ พิมพ์ QR</button>
     </div>
   </div>
+  <div class="sec-body">
   <div id="qrSection">
     <div class="qr-url" id="qrBase"></div>
     <div class="qr-grid" id="qrGrid"><div class="loading">กำลังโหลด...</div></div>
   </div>
+  </div>
+  </section>
 
   <!-- PROMPTPAY SETTINGS -->
-  <div id="promptpaySection" class="section-title" style="margin-bottom:14px;">💳 ตั้งค่า PromptPay</div>
+  <section class="sec" data-sec="promptpay">
+  <div id="promptpaySection" class="section-title sec-title" style="margin-bottom:14px;">💳 ตั้งค่า PromptPay</div>
+  <div class="sec-body">
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
     <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">เบอร์โทรที่ผูก PromptPay — QR จะแสดงอัตโนมัติในหน้าเช็คบิล</div>
     <div style="display:flex;gap:10px;align-items:flex-end;">
@@ -272,9 +293,13 @@ select.form-input{cursor:pointer;}
     </div>
     <div id="ppStatus" style="margin-top:10px;font-size:.75rem;color:var(--muted);"></div>
   </div>
+  </div>
+  </section>
 
   <!-- MOVE TABLE SECTION -->
-  <div id="moveSection" class="section-title" style="margin-bottom:14px;">🔄 ย้ายโต๊ะ</div>
+  <section class="sec" data-sec="move">
+  <div id="moveSection" class="section-title sec-title" style="margin-bottom:14px;">🔄 ย้ายโต๊ะ</div>
+  <div class="sec-body">
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
     <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">ย้ายออเดอร์ทั้งหมดของโต๊ะหนึ่งไปยังอีกโต๊ะ (เฉพาะที่ยังไม่ชำระ)</div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -297,9 +322,13 @@ select.form-input{cursor:pointer;}
     </div>
     <div id="movePreview" style="margin-top:12px;font-size:.78rem;color:var(--muted);"></div>
   </div>
+  </div>
+  </section>
 
   <!-- ORDERS -->
-  <div id="ordersSection" class="section-title" style="margin-bottom:14px;">🧾 ออเดอร์ (ดู/ลบ)</div>
+  <section class="sec" data-sec="orders">
+  <div id="ordersSection" class="section-title sec-title" style="margin-bottom:14px;">🧾 ออเดอร์ (ดู/ลบ)</div>
+  <div class="sec-body">
   <div class="ord-box">
     <div class="ord-tools">
       <select class="form-input" id="ordRange">
@@ -316,16 +345,26 @@ select.form-input{cursor:pointer;}
     <div class="ord-list" id="ordList"></div>
     <div class="ord-note" id="ordNote"></div>
   </div>
+  </div>
+  </section>
 
   <!-- CATEGORIES -->
-  <div id="catSection" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;flex:1;">📂 หมวดหมู่สินค้า</div>
-    <button class="add-btn-hdr" style="margin-left:12px;white-space:nowrap;" onclick="openCatModal()">+ เพิ่มหมวด</button>
+  <section class="sec" data-sec="categories">
+  <div id="catSection" class="sec-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div class="section-title sec-title" style="margin:0;flex:1;">📂 หมวดหมู่สินค้า</div>
+    <button class="add-btn-hdr sec-tools" style="margin-left:12px;white-space:nowrap;" onclick="openCatModal()">+ เพิ่มหมวด</button>
   </div>
+  <div class="sec-body">
   <div class="cat-list" id="catList"><div class="loading">กำลังโหลด...</div></div>
+  </div>
+  </section>
 
-  <div id="menuSection" class="section-title">🍽️ เมนูทั้งหมด</div>
+  <section class="sec" data-sec="menu">
+  <div id="menuSection" class="section-title sec-title">🍽️ เมนูทั้งหมด</div>
+  <div class="sec-body">
   <div class="menu-list" id="menuList"><div class="loading">กำลังโหลด...</div></div>
+  </div>
+  </section>
 </div>
 
 <!-- EDIT MODAL -->
@@ -609,6 +648,31 @@ window.savePromptPay = async function(){
   await set(ref(db,'settings/promptpay'), val);
   showToast('บันทึกเบอร์ PromptPay แล้ว ✓');
 };
+
+// ================= ย่อ/ขยายแต่ละส่วน (จำสถานะไว้ในเครื่องที่ใช้) =================
+const SEC_KEY = 'laecha.admin.collapsed';
+function loadCollapsed(){ try{ return JSON.parse(localStorage.getItem(SEC_KEY)||'{}') || {}; }catch(e){ return {}; } }
+function saveCollapsed(m){ try{ localStorage.setItem(SEC_KEY, JSON.stringify(m)); }catch(e){} }   // เบราว์เซอร์ที่ปิดการเก็บข้อมูล ก็ยังย่อ/ขยายได้ แค่ไม่จำ
+function setSection(sec, collapsed, persist=true){
+  sec.classList.toggle('collapsed', collapsed);
+  const t = sec.querySelector('.sec-title'); if(t) t.setAttribute('aria-expanded', String(!collapsed));
+  if(persist){ const m = loadCollapsed(); if(collapsed) m[sec.dataset.sec] = true; else delete m[sec.dataset.sec]; saveCollapsed(m); }
+}
+document.querySelectorAll('.sec').forEach(sec=>{
+  const t = sec.querySelector('.sec-title');
+  t.setAttribute('role','button'); t.tabIndex = 0;
+  t.addEventListener('click', ()=>setSection(sec, !sec.classList.contains('collapsed')));
+  t.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); t.click(); } });
+});
+(function(){ const saved = loadCollapsed(); document.querySelectorAll('.sec').forEach(sec=>setSection(sec, !!saved[sec.dataset.sec], false)); })();
+window.setAllSections = collapsed => document.querySelectorAll('.sec').forEach(sec=>setSection(sec, collapsed));
+const expandFor = id => { const el = document.getElementById(id), sec = el && el.closest('.sec'); if(sec && sec.classList.contains('collapsed')) setSection(sec, false); };
+document.querySelector('.jump').addEventListener('click', e=>{       // ปุ่มลัดด้านบน: ส่วนที่ถูกย่ออยู่ให้ขยายก่อนเลื่อนไป
+  const a = e.target.closest('a[href^="#"]'); if(a) expandFor(a.getAttribute('href').slice(1));
+});
+const expandHash = () => { if(location.hash) expandFor(decodeURIComponent(location.hash.slice(1))); };
+expandHash();
+window.addEventListener('hashchange', expandHash);   // เปิดลิงก์ #ส่วน / กดย้อนกลับ ในหน้าที่เปิดอยู่แล้ว
 
 // ================= ออเดอร์: ดู / ลบ (มีเลิกทำ 10 วินาที) =================
 const ORD_LIMIT = 200;
