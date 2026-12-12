@@ -81,9 +81,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .note-lbl{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
 .note-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;color:var(--text);background:var(--bg);outline:none;resize:none;transition:border .15s;}
 .note-input:focus{border-color:var(--brand);}
-.note-sugs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px;}
-.note-sug{background:var(--bg);border:1.5px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.72rem;cursor:pointer;color:var(--text);transition:all .15s;}
-.note-sug:active{background:var(--brand-light);border-color:var(--brand);}
+.note-input{display:block;margin-bottom:18px;}
 
 .modal-actions{display:flex;gap:8px;margin-top:4px;}
 .btn-cancel{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:12px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;cursor:pointer;}
@@ -472,10 +470,13 @@ window.openOptions = function(itemId){
   document.getElementById('optModal').classList.add('open');
 };
 
-function renderOptionsModal(){
+function renderOptionsModal(keepNote){
   const item = pendingItem;
-  const prevNote = document.getElementById('noteInput');
-  if(prevNote) pendingNote = prevNote.value;
+  // keepNote = วาดใหม่ในหน้าต่างเดิม (เช่นกดเลือกตัวเลือก) → เก็บสิ่งที่พิมพ์ไว้ / เปิดเมนูใหม่ → เริ่มว่างเสมอ
+  if(keepNote){
+    const prevNote = document.getElementById('noteInput');
+    if(prevNote) pendingNote = prevNote.value;
+  }
   let extra = 0;
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
@@ -528,14 +529,7 @@ function renderOptionsModal(){
       </div>
     </div>
     <div class="note-lbl" style="margin-top:4px;">หมายเหตุ</div>
-    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="หวานน้อย, ไม่ใส่น้ำแข็ง..."></textarea>
-    <div class="note-sugs">
-      <div class="note-sug" onclick="addSug('หวานน้อย')">หวานน้อย</div>
-      <div class="note-sug" onclick="addSug('ไม่หวาน')">ไม่หวาน</div>
-      <div class="note-sug" onclick="addSug('ไม่ใส่น้ำแข็ง')">ไม่ใส่น้ำแข็ง</div>
-      <div class="note-sug" onclick="addSug('นมน้อย')">นมน้อย</div>
-      <div class="note-sug" onclick="addSug('เพิ่มช็อต')">เพิ่มช็อต</div>
-    </div>
+    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeOptModal()">ยกเลิก</button>
       <button class="btn-add" onclick="confirmAdd()">เพิ่มลงตะกร้า ฿${totalPrice}</button>
@@ -545,22 +539,17 @@ function renderOptionsModal(){
 
 window.changePendingQty = function(d){
   pendingQty = Math.max(1, Math.min(20, pendingQty + d));
-  renderOptionsModal();
+  renderOptionsModal(true);
 };
 
 window.selectOpt = function(gKey, cKey){
   pendingSelections[gKey] = cKey;
-  renderOptionsModal();
-};
-
-window.addSug = function(txt){
-  const inp = document.getElementById('noteInput');
-  if(inp) inp.value = inp.value ? inp.value+', '+txt : txt;
+  renderOptionsModal(true);
 };
 
 window.closeOptModal = function(){
   document.getElementById('optModal').classList.remove('open');
-  pendingItem = null;
+  pendingItem = null; pendingNote = ''; pendingQty = 1;
 };
 
 window.confirmAdd = function(){
