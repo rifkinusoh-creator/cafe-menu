@@ -319,8 +319,10 @@ function render(){
   $('kOrders').textContent = t.orders.toLocaleString('th-TH');
   $('kItems').textContent = t.items.toLocaleString('th-TH');
   $('kAvg').textContent = money(t.avg);
+  const tk = a.list.filter(o=>o.type==='takeaway');
   $('paidLine').innerHTML = t.orders
     ? `<span>💳 ชำระแล้ว <b>${money(t.paid)}</b></span><span>⏳ ค้างชำระ <b>${money(t.unpaid)}</b></span>`
+      + (tk.length ? `<span>🥡 กลับบ้าน <b>${tk.length}</b> ออเดอร์ · <b>${money(tk.reduce((s,o)=>s+o._total,0))}</b></span>` : '')
     : '';
 
   $('chartTitle').textContent = {hour:'ยอดขายรายชั่วโมง', day:'ยอดขายรายวัน', month:'ยอดขายรายเดือน'}[a.seriesKind];
@@ -375,7 +377,7 @@ function renderOrders(a){
     const items = Array.isArray(o.items) ? o.items : [];
     return `<div class="o-row">
       <div class="o-time">${d.getDate()}/${d.getMonth()+1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</div>
-      <div class="o-table">โต๊ะ ${esc(o.table)}</div>
+      <div class="o-table">${o.type==='takeaway' ? '🥡 '+esc(o.customerName||'-') : 'โต๊ะ '+esc(o.table)}</div>
       <div class="o-items">${items.map(i=>`<div>${esc(i.name)}</div>`).join('')}</div>
       <div class="o-total">${money(o._total)}</div>
       <span class="st ${STATUS_CLS[o.status]||'w'}">${esc(o.status||'รอดำเนินการ')}</span>
@@ -404,7 +406,7 @@ window.exportOrders = function(){
   current.list.forEach(o=>{
     const d = new Date(o.createdAt);
     const items = (Array.isArray(o.items)?o.items:[]).map(i=>i.name).join(' | ');
-    rows.push([cell(toInput(d)), cell(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`), cell(o.table), cell(items), o._total, cell(o.status)]);
+    rows.push([cell(toInput(d)), cell(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`), cell(o.type==='takeaway' ? 'กลับบ้าน: '+(o.customerName||'-') : o.table), cell(items), o._total, cell(o.status)]);
   });
   download(`orders_${stamp()}.csv`, rows);
 };

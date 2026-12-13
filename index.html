@@ -128,6 +128,14 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .hdr-right{display:flex;align-items:center;gap:8px;}
 
 /* ORDER HISTORY MODAL */
+.tk-box{margin:14px 0 6px;}
+.tk-lbl{display:block;font-size:.74rem;font-weight:600;color:var(--muted);margin-bottom:6px;}
+.tk-lbl span{color:var(--red);}
+.tk-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:11px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.95rem;color:var(--text);background:var(--bg);outline:none;}
+.tk-input:focus{border-color:var(--text);}
+.tk-input.bad{border-color:var(--red);}
+.tk-err{min-height:1.1em;margin-top:5px;font-size:.74rem;color:var(--red);}
+.oh-who{font-size:.76rem;font-weight:600;margin-bottom:6px;}
 .oh-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
 .oh-sub{font-size:.72rem;color:var(--muted);margin-bottom:16px;}
 .oh-order{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
@@ -163,6 +171,10 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .brand-logo{height:16px;width:auto;display:block;flex-shrink:0;}
 @media(min-width:600px){.brand-logo{height:22px;}}
 .orders-btn{white-space:nowrap;}
+.table-chip,.no-table{white-space:nowrap;flex-shrink:0;}
+.hdr-inner{flex-wrap:wrap;row-gap:8px;}                 /* จอแคบมาก: กลุ่มปุ่มด้านขวาลงบรรทัดใหม่ แทนที่จะบีบข้อความ */
+.hdr-right{gap:6px;margin-left:auto;}
+@media(max-width:400px){ .orders-btn{padding:5px 9px;font-size:.7rem;} .table-chip{padding:5px 10px;} }
 .table-chip{background:rgba(249,249,240,.1);border-color:rgba(249,249,240,.3);}
 .table-chip .lbl{color:rgba(249,249,240,.65);}
 .table-chip .val{color:#f9f9f0;}
@@ -229,6 +241,11 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
     <div class="modal-handle"></div>
     <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
     <div id="cartItems"></div>
+    <div class="tk-box" id="tkBox" hidden>
+      <label class="tk-lbl" for="tkName">ชื่อผู้รับ <span>*</span></label>
+      <input id="tkName" class="tk-input" maxlength="30" autocomplete="off" placeholder="ชื่อที่ใช้เรียกตอนรับของ">
+      <div class="tk-err" id="tkErr" role="alert"></div>
+    </div>
     <div class="sheet-foot">
       <div><div class="sheet-total-lbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
       <button class="place-btn" onclick="placeOrder()">สั่งอาหาร →</button>
@@ -253,7 +270,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   <img class="s-logo" src="logo-full-cream.png" alt="แลชา LAE CHA">
   <div class="s-h">สั่งแล้วครับ!</div>
   <div class="s-tbl" id="successTable"></div>
-  <div class="s-sub">ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕</div>
+  <div class="s-sub" id="successSub">ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕</div>
   <button class="s-back" onclick="resetOrder()">กลับหน้าเมนู</button>
 </div>
 
@@ -299,10 +316,29 @@ let pendingQty = 1;
 let pendingNote = '';
 
 // Table from QR
-const tableNo = (new URLSearchParams(location.search).get('table') || '').replace(/[^0-9]/g,'').slice(0,3);  // เฉพาะตัวเลข กันโค้ดแฝงใน URL
+const urlParams = new URLSearchParams(location.search);
+let tableNo = (urlParams.get('table') || '').replace(/[^0-9]/g,'').slice(0,3);  // เฉพาะตัวเลข กันโค้ดแฝงใน URL
+tableNo = parseInt(tableNo,10) >= 1 ? String(parseInt(tableNo,10)) : '';          // "007" -> "7", "0" ไม่ใช่โต๊ะ (0 สงวนไว้สำหรับออเดอร์กลับบ้าน)
+// QR สั่งกลับบ้าน: ?takeaway=1 (ใช้ QR ใบเดียวร่วมกันทุกคน; ถ้ามีเลขโต๊ะด้วย ถือเป็นสั่งที่โต๊ะ)
+const isTakeaway = !tableNo && urlParams.get('takeaway') === '1';
+// รหัสสุ่มประจำเครื่องลูกค้า ใช้ดูสถานะ "ออเดอร์ของฉัน" โดยไม่เห็นออเดอร์ของลูกค้าคนอื่น
+function getClientId(){
+  let id = '';
+  try{ id = localStorage.getItem('laecha.cid') || ''; }catch(e){}
+  if(!/^[a-f0-9]{32}$/.test(id)){
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('');
+    try{ localStorage.setItem('laecha.cid', id); }catch(e){}
+  }
+  return id;
+}
+const clientId = isTakeaway ? getClientId() : '';
 if(tableNo){
   document.getElementById('tableChip').innerHTML =
     `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${esc(tableNo)}</span></div>`;
+} else if(isTakeaway){
+  document.getElementById('tableChip').innerHTML =
+    `<div class="table-chip"><span class="lbl">🥡</span><span class="val">กลับบ้าน</span></div>`;
+  document.getElementById('tkBox').hidden = false;
 }
 
 // ORDER HISTORY — listen real-time for this table's orders
@@ -310,12 +346,14 @@ let tableOrders = [];
 const statusCls = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
 const statusLabel = {'รอดำเนินการ':'⏳ รอดำเนินการ','กำลังทำ':'🔥 กำลังทำ','เสร็จแล้ว':'✅ เสร็จแล้ว','ชำระแล้ว':'💳 ชำระแล้ว'};
 
-if(tableNo){
-  onValue(query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo))), snap=>{
+const historyQuery = tableNo ? query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo)))
+                   : isTakeaway ? query(ref(db,'orders'), orderByChild('clientId'), equalTo(clientId)) : null;
+if(historyQuery){
+  onValue(historyQuery, snap=>{
     const all = snap.val()||{};
     tableOrders = Object.entries(all)
       .map(([id,v])=>({id,...v}))
-      .filter(o=>String(o.table)===String(tableNo) && o.status!=='ชำระแล้ว')
+      .filter(o=>(tableNo ? String(o.table)===String(tableNo) : o.clientId===clientId) && o.status!=='ชำระแล้ว')
       .sort((a,b)=>b.createdAt-a.createdAt);
 
     // update badge
@@ -339,7 +377,7 @@ window.openOrderHistory = function(){
 function renderOrderHistory(){
   const sub = document.getElementById('ohSub');
   const body = document.getElementById('ohBody');
-  sub.textContent = tableNo ? `โต๊ะ ${tableNo} · ${tableOrders.length} ออเดอร์` : '';
+  sub.textContent = tableNo ? `โต๊ะ ${tableNo} · ${tableOrders.length} ออเดอร์` : isTakeaway ? `สั่งกลับบ้าน · ${tableOrders.length} ออเดอร์` : '';
 
   if(!tableOrders.length){
     body.innerHTML='<div class="oh-empty">📋 ยังไม่มีออเดอร์</div>';
@@ -361,9 +399,10 @@ function renderOrderHistory(){
     return `
       <div class="oh-order">
         <div class="oh-head">
-          <span class="oh-time">รอบที่ ${tableOrders.length-i} · ${time}</span>
+          <span class="oh-time">${isTakeaway?'ออเดอร์ที่':'รอบที่'} ${tableOrders.length-i} · ${time}</span>
           <span class="oh-status ${cls}">${esc(lbl)}</span>
         </div>
+        ${isTakeaway && o.customerName ? `<div class="oh-who">👤 ${esc(o.customerName)}</div>` : ''}
         ${itemsHtml}
         <div class="oh-total">฿${esc(o.total)}</div>
       </div>`;
@@ -641,8 +680,17 @@ window.changeCartQty = function(i,d){
 };
 
 window.placeOrder = async function(){
-  if(!tableNo){alert('กรุณาสแกน QR Code ที่โต๊ะก่อนสั่งอาหารครับ');return;}
+  if(!tableNo && !isTakeaway){alert('กรุณาสแกน QR Code ที่โต๊ะ (หรือ QR สั่งกลับบ้าน) ก่อนสั่งอาหารครับ');return;}
   if(!cart.length){alert('ยังไม่มีรายการ');return;}
+  let custName = '';
+  if(isTakeaway){
+    const inp = document.getElementById('tkName');
+    custName = inp.value.replace(/\s+/g,' ').trim().slice(0,30);
+    if(custName) inp.value = custName;                    // ช่องแสดงชื่อที่จัดระเบียบแล้ว (ตรงกับที่ส่งเข้าครัว)
+    inp.classList.toggle('bad', !custName);
+    document.getElementById('tkErr').textContent = custName ? '' : 'กรุณาใส่ชื่อผู้รับก่อนสั่งครับ';
+    if(!custName){ inp.focus(); return; }
+  }
   const btn = document.querySelector('.place-btn');
   btn.textContent='กำลังส่ง...';btn.disabled=true;
   try{
@@ -656,15 +704,15 @@ window.placeOrder = async function(){
       return {name, price:c.lineTotal*c.qty};
     });
     const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
-    await push(ref(db,'orders'),{
-      table: tableNo,
-      items,
-      total,
-      status:'รอดำเนินการ',
-      createdAt: serverTimestamp()
-    });
+    const order = isTakeaway
+      ? { table:'0', type:'takeaway', customerName:custName, clientId, items, total, status:'รอดำเนินการ', createdAt: serverTimestamp() }
+      : { table:tableNo, items, total, status:'รอดำเนินการ', createdAt: serverTimestamp() };
+    await push(ref(db,'orders'), order);
     document.getElementById('cartModal').classList.remove('open');
-    document.getElementById('successTable').textContent=`โต๊ะ ${tableNo}`;
+    document.getElementById('successTable').textContent = isTakeaway ? `🥡 กลับบ้าน · ${custName}` : `โต๊ะ ${tableNo}`;
+    document.getElementById('successSub').innerHTML = isTakeaway
+      ? 'ครัวได้รับออเดอร์แล้ว<br>เมื่อพร้อมแล้วจะเรียกชื่อรับของนะครับ ☕'
+      : 'ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕';
     document.getElementById('successScreen').classList.add('show');
   }catch(e){alert('เกิดข้อผิดพลาด กรุณาลองใหม่ครับ\n'+e.message);}
   finally{btn.textContent='สั่งอาหาร →';btn.disabled=false;}

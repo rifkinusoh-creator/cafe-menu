@@ -24,17 +24,6 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .tbl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
 .tbl-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 8px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s;}
 .tbl-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;}
-/* สถานะโต๊ะ */
-.tbl-btn{display:flex;flex-direction:column;align-items:center;gap:2px;}
-.tbl-st{font-size:.64rem;font-weight:600;color:var(--muted);}
-.tbl-btn.free{border-style:dashed;background:var(--white);}
-.tbl-btn.st-w{border-color:#fed7aa;background:#fff7ed;} .tbl-btn.st-w .tbl-st{color:#ea580c;}
-.tbl-btn.st-c{border-color:#bfdbfe;background:#eff6ff;} .tbl-btn.st-c .tbl-st{color:#2563eb;}
-.tbl-btn.st-d{border-color:#bbf7d0;background:var(--green-bg);} .tbl-btn.st-d .tbl-st{color:var(--green);}
-.tbl-btn.tbl-btn.on{background:var(--brand);border-color:var(--brand);border-style:solid;color:#fff;} /* ให้สีตอนเลือกชนะสีสถานะ */
-.tbl-btn.on .tbl-st{color:#fff;}
-.tbl-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.65rem;color:var(--muted);margin:-8px 0 12px;}
-.tbl-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;}
 .open-btn{width:100%;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:14px;font-family:'Noto Sans Thai',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;}
 .open-btn:disabled{opacity:.4;cursor:not-allowed;}
 
@@ -66,6 +55,14 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .paid-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.3rem;font-weight:700;color:var(--brand);}
 .paid-amt{font-size:1.8rem;font-weight:700;color:var(--green);}
 .paid-sub{font-size:.78rem;color:var(--muted);line-height:1.7;}
+.tk-sec{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+.tk-title{font-size:.82rem;font-weight:600;margin-bottom:10px;}
+.tk-title small{color:var(--muted);font-weight:400;}
+.tk-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:11px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit;color:var(--text);}
+.tk-row:hover{border-color:var(--text);}
+.tk-name{flex:1;font-weight:600;font-size:.9rem;}
+.tk-meta{display:block;font-size:.7rem;font-weight:400;color:var(--muted);margin-top:2px;}
+.tk-amt{font-weight:700;}
 .no-orders{text-align:center;padding:36px 22px;color:var(--muted);}
 .loading{text-align:center;padding:40px;color:var(--muted);}
 
@@ -89,21 +86,19 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <div class="hdr">
   <div><img class="brand-logo" src="logo-line-ink.png" alt="แลชา LAE CHA"><div class="sub">Bill</div></div>
-  <button class="back-btn" id="backBtn" onclick="showSelector()">← เลือกโต๊ะใหม่</button>
+  <button class="back-btn" id="backBtn" onclick="showSelector()">← เลือกบิลอื่น</button>
 </div>
 
 <div class="sel-wrap" id="selWrap">
   <div class="sel-card">
     <div class="sel-title">เช็คบิล</div>
     <div class="sel-sub">เลือกโต๊ะที่ต้องการออกบิลครับ</div>
-    <div class="tbl-legend">
-      <span><i style="background:#c9c5b8"></i>ว่าง</span>
-      <span><i style="background:#ea580c"></i>รอทำ</span>
-      <span><i style="background:#2563eb"></i>กำลังทำ</span>
-      <span><i style="background:#16a34a"></i>สำเร็จ (รอเช็คบิล)</span>
-    </div>
     <div class="tbl-grid" id="tblGrid"></div>
     <button class="open-btn" id="openBtn" onclick="openBill()" disabled>เปิดบิล →</button>
+    <div class="tk-sec" id="tkSec" hidden>
+      <div class="tk-title">🥡 สั่งกลับบ้าน <small>(ยังไม่ชำระ · แยกบิลทีละออเดอร์)</small></div>
+      <div id="tkList"></div>
+    </div>
   </div>
 </div>
 
@@ -136,6 +131,7 @@ await requireStaff(app);   // ต้องล็อกอินพนักง�
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let selectedTable = null;
+let selectedTakeaway = null;   // id ของออเดอร์กลับบ้านที่กำลังเช็คบิล (แยกบิลทีละออเดอร์)
 let allOrders = {};
 let promptPayNumber = '';
 
@@ -189,28 +185,16 @@ function renderTableButtons(){
   });
   const list = [...nums].sort((a,b)=>a-b);
   const grid = document.getElementById('tblGrid');
-
-  // สถานะโต๊ะ จากออเดอร์ที่ยังไม่ชำระ: ว่าง / รอทำ / กำลังทำ / สำเร็จ
-  const stOf = {};
-  list.forEach(i=>{
-    const os = Object.values(allOrders).filter(o=>o && String(o.table)===String(i) && o.status!=='ชำระแล้ว');
-    if(!os.length) stOf[i]={cls:'free',label:'ว่าง'};
-    else if(os.some(o=>o.status==='รอดำเนินการ')) stOf[i]={cls:'st-w',label:'รอทำ'};
-    else if(os.some(o=>o.status==='กำลังทำ')) stOf[i]={cls:'st-c',label:'กำลังทำ'};
-    else stOf[i]={cls:'st-d',label:'สำเร็จ'};
-  });
-
-  const sig = list.map(i=>i+':'+stOf[i].cls).join(',');
-  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน (รายชื่อโต๊ะและสถานะ) ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
+  const sig = list.join(',');
+  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
   grid.dataset.sig = sig;
   grid.innerHTML = '';
   if(!list.length){ grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:.82rem;text-align:center;padding:10px 0;">ยังไม่มีโต๊ะ — เพิ่มได้ที่หน้า Admin</div>'; return; }
   list.forEach(i=>{
     const btn=document.createElement('button');
-    btn.className='tbl-btn '+stOf[i].cls+(i===selectedTable?' on':'');
-    btn.innerHTML=`<span>โต๊ะ ${i}</span><span class="tbl-st">${stOf[i].label}</span>`;
+    btn.className='tbl-btn'+(i===selectedTable?' on':''); btn.textContent=`โต๊ะ ${i}`;
     btn.onclick=function(){
-      selectedTable=i;
+      selectedTable=i; selectedTakeaway=null;
       document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
       this.classList.add('on');
       document.getElementById('openBtn').disabled=false;
@@ -221,17 +205,48 @@ function renderTableButtons(){
 onValue(ref(db,'settings/tables'), snap=>{ tableList = normalizeTables(snap.val()); renderTableButtons(); });
 
 // load orders from Firebase
-onValue(ref(db,'orders'), snap=>{ allOrders = snap.val()||{}; renderTableButtons(); });
+onValue(ref(db,'orders'), snap=>{ allOrders = snap.val()||{}; renderTableButtons(); renderTakeawayList(); });
+
+// ออเดอร์กลับบ้านที่ยังไม่ชำระ: แสดงเป็นรายการ แตะแล้วเปิดบิลของออเดอร์นั้นใบเดียว
+function renderTakeawayList(){
+  const list = Object.entries(allOrders).map(([id,v])=>({id,...v}))
+    .filter(o=>o && o.type==='takeaway' && o.status!=='ชำระแล้ว')
+    .sort((a,b)=>a.createdAt-b.createdAt);
+  const box = document.getElementById('tkList');
+  const sig = list.map(o=>[o.id,o.status,o.total,o.customerName].join('|')).join(',');
+  if(box.dataset.sig===sig) return;
+  box.dataset.sig = sig;
+  document.getElementById('tkSec').hidden = list.length===0;
+  box.innerHTML = list.map(o=>{
+    const time = o.createdAt ? new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}) : '';
+    const n = Array.isArray(o.items) ? o.items.length : 0;
+    return `<button class="tk-row" data-id="${esc(o.id)}"><span class="tk-name">${esc(o.customerName||'-')}<span class="tk-meta">${time} · ${n} รายการ · ${esc(o.status)}</span></span><span class="tk-amt">฿${esc(o.total)}</span></button>`;
+  }).join('');
+}
+document.getElementById('tkList').addEventListener('click', e=>{
+  const b = e.target.closest('.tk-row'); if(!b) return;
+  selectedTakeaway = b.dataset.id; selectedTable = null;
+  openBill();
+});
+
+// ออเดอร์ที่ต้องเก็บเงินตอนนี้: โต๊ะ = ทุกรอบที่ยังไม่ชำระของโต๊ะนั้น / กลับบ้าน = ออเดอร์เดียวที่เลือก
+function targetOrders(){
+  if(selectedTakeaway){
+    const o = allOrders[selectedTakeaway];
+    return o && o.status!=='ชำระแล้ว' ? [{id:selectedTakeaway,...o}] : [];
+  }
+  const tNum = String(selectedTable);
+  return Object.entries(allOrders).map(([id,v])=>({id,...v}))
+    .filter(o=>o.type!=='takeaway' && String(o.table)===tNum && o.status!=='ชำระแล้ว')
+    .sort((a,b)=>a.createdAt-b.createdAt);
+}
 
 window.openBill = async function(){
-  if(!selectedTable) return;
-  const tNum = String(selectedTable);
-  const orders = Object.entries(allOrders)
-    .map(([id,v])=>({id,...v}))
-    .filter(o=>String(o.table)===tNum && o.status!=='ชำระแล้ว')
-    .sort((a,b)=>a.createdAt-b.createdAt);
+  if(!selectedTable && !selectedTakeaway) return;
+  const orders = targetOrders();
+  const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
 
-  document.getElementById('bTable').textContent=`โต๊ะ ${selectedTable}`;
+  document.getElementById('bTable').textContent = selectedTakeaway ? `🥡 กลับบ้าน · ${tkName}` : `โต๊ะ ${selectedTable}`;
   document.getElementById('bDate').textContent=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
   document.getElementById('selWrap').style.display='none';
   document.getElementById('billWrap').style.display='block';
@@ -249,7 +264,7 @@ window.openBill = async function(){
     const total=Number(o.total)||0;
     grandTotal+=total;
     const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
-    html+=`<div class="round"><div class="round-lbl">รอบที่ ${i+1} · ${time}</div>`;
+    html+=`<div class="round"><div class="round-lbl">${selectedTakeaway ? 'ออเดอร์กลับบ้าน' : `รอบที่ ${i+1}`} · ${time}</div>`;
     items.forEach(it=>{
       html+=`<div class="item-row"><span class="item-name">${esc(it.name)}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
     });
@@ -259,7 +274,7 @@ window.openBill = async function(){
 
   const vat=Math.round(grandTotal*.07);
   html+=`<div class="b-summary">
-    <div class="sum-row"><span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span></div>
+    <div class="sum-row">${selectedTakeaway ? `<span>สั่งกลับบ้าน</span><span>${esc(tkName)}</span>` : `<span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span>`}</div>
     <div class="sum-row"><span>ยอดก่อน VAT</span><span>฿${(grandTotal-vat).toLocaleString()}</span></div>
     <div class="sum-row"><span>VAT 7%</span><span>฿${vat.toLocaleString()}</span></div>
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
@@ -278,7 +293,7 @@ window.openBill = async function(){
     <div class="paid-h">ชำระเงินแล้ว</div>
     <div class="paid-amt">฿${grandTotal.toLocaleString()}</div>
     <div class="paid-sub">ขอบคุณที่ใช้บริการครับ<br>แวะมาใหม่นะครับ ☕</div>
-    <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลโต๊ะอื่น</button>
+    <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลรายการอื่น</button>
   </div>`;
 
   document.getElementById('billBody').innerHTML=html;
@@ -317,9 +332,7 @@ window.openBill = async function(){
   };
 
   window.markPaid = async function(total){
-    const tNum=String(selectedTable);
-    const toUpdate=Object.entries(allOrders)
-      .filter(([id,o])=>String(o.table)===tNum && o.status!=='ชำระแล้ว');
+    const toUpdate = targetOrders().map(o=>[o.id]);
     for(const [id] of toUpdate){
       await update(ref(db,`orders/${id}`),{status:'ชำระแล้ว'});
     }
@@ -331,7 +344,7 @@ window.openBill = async function(){
 };
 
 window.showSelector = function(){
-  selectedTable=null;
+  selectedTable=null; selectedTakeaway=null;
   document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
   document.getElementById('openBtn').disabled=true;
   document.getElementById('selWrap').style.display='block';
