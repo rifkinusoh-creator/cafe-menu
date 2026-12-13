@@ -71,11 +71,12 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 /* OPTIONS */
 .opt-group{margin-bottom:18px;}
 .opt-title{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
-.opt-required{background:var(--red);color:#fff;font-size:.6rem;font-weight:700;padding:1px 7px;border-radius:20px;}
+.opt-hint{font-size:.64rem;font-weight:400;letter-spacing:0;text-transform:none;color:#6f6a5f;}
 .opt-chips{display:flex;flex-wrap:wrap;gap:7px;}
 .opt-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:20px;padding:6px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;}
 .opt-chip.sel{background:var(--brand);border-color:var(--brand);color:#fff;}
-.opt-extra{font-size:.68rem;color:var(--brand);margin-left:4px;}
+.opt-extra{font-size:.68rem;font-weight:600;color:#5f5a4e;margin-left:4px;}
+.opt-chip.sel .opt-extra{color:rgba(249,249,240,.85);}
 
 /* NOTE */
 .note-lbl{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
@@ -456,15 +457,7 @@ window.openOptions = function(itemId){
   pendingQty = 1;
   pendingNote = '';
 
-  // init defaults
-  if(item.options){
-    Object.entries(item.options).forEach(([gKey,g])=>{
-      if(g.choices){
-        const keys = Object.keys(g.choices);
-        if(keys.length) pendingSelections[gKey] = keys[0];
-      }
-    });
-  }
+  // ตัวเลือกทุกกลุ่ม "ไม่บังคับ" — เริ่มต้นไม่เลือกอะไรไว้ ลูกค้าจะเลือกหรือข้ามก็ได้
 
   renderOptionsModal();
   document.getElementById('optModal').classList.add('open');
@@ -498,7 +491,7 @@ function renderOptionsModal(keepNote){
     Object.entries(item.options).forEach(([gKey,g])=>{
       const sel = pendingSelections[gKey];
       optsHtml += `<div class="opt-group">
-        <div class="opt-title">${esc(g.label||gKey)}${g.required?'<span class="opt-required">จำเป็น</span>':''}</div>
+        <div class="opt-title">${esc(g.label||gKey)}<span class="opt-hint">ไม่บังคับ · แตะซ้ำเพื่อยกเลิก</span></div>
         <div class="opt-chips">`;
       if(g.choices){
         Object.entries(g.choices).forEach(([cKey,c])=>{
@@ -543,7 +536,8 @@ window.changePendingQty = function(d){
 };
 
 window.selectOpt = function(gKey, cKey){
-  pendingSelections[gKey] = cKey;
+  if(pendingSelections[gKey]===cKey) delete pendingSelections[gKey];   // แตะซ้ำ = ยกเลิก
+  else pendingSelections[gKey] = cKey;
   renderOptionsModal(true);
 };
 
