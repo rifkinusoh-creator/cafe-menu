@@ -73,9 +73,12 @@ export function calcDiscount(p, subtotal){
 
 // โปรที่ให้ส่วนลดมากที่สุดสำหรับยอดนี้ (ใช้ได้โปรเดียว ไม่ซ้อนกัน) → {promo, discount} หรือ null
 // promos = [{id, ...ข้อมูลโปร}]
+export const isManual = p => !!p && p.mode === 'manual';   // โปรที่พนักงานกดใช้เอง (เช่น เช็คอิน) — ไม่ใช่โปรอัตโนมัติ
+
 export function bestPromo(promos, subtotal, ts){
   let best = null;
   for(const p of promos || []){
+    if(isManual(p)) continue;
     if(promoState(p, ts) !== 'running') continue;
     if((Number(p.minSpend) || 0) > subtotal) continue;
     const d = calcDiscount(p, subtotal);
@@ -89,6 +92,7 @@ export function nearestHint(promos, subtotal, ts){
   if(!(subtotal > 0)) return null;
   let hint = null;
   for(const p of promos || []){
+    if(isManual(p)) continue;
     const min = Number(p.minSpend) || 0;
     if(promoState(p, ts) !== 'running' || min <= subtotal) continue;
     const gap = min - subtotal;
@@ -125,3 +129,26 @@ export function conditions(p){
   return parts.join(' · ');
 }
 export const describePromo = p => ({ title: (p && p.name) || '', headline: headline(p), details: conditions(p) });
+
+// แบ่งส่วนลดของโปรที่พนักงานกดใช้ ลงทีละออเดอร์ (ข้ามออเดอร์ที่มีส่วนลดอยู่แล้ว)
+// orders: [{id,total,discount?}] → {items:[{id,subtotal,discount}], skipped, base, discount} หรือ {error}
+export function allocateManual(p, orders){
+  const free = (orders || []).filter(o => !(Number(o.discount) > 0));
+  const skipped = (orders || []).length - free.length;
+  const base = free.reduce((t,o)=>t + (Number(o.total)||0), 0);
+  const min = Number(p.minSpend) || 0;
+  if(!free.length) return {error:'ทุกออเดอร์มีส่วนลดอยู่แล้ว', skipped};
+  if(base < min) return {error:`ยอดยังไม่ถึงขั้นต่ำ ฿${min}`, skipped};
+  let left = p.type === 'amount' ? Number(p.value) : 0;
+  const items = [];
+  for(const o of free){
+    const sub = Number(o.total) || 0;
+    let d;
+    if(p.type === 'amount'){ d = Math.min(left, sub); left -= d; }
+    else d = calcDiscount(p, sub);
+    if(d > 0) items.push({id:o.id, subtotal:sub, discount:d});
+  }
+  const discount = items.reduce((t,i)=>t+i.discount, 0);
+  if(!(discount > 0)) return {error:'ไม่มีส่วนลด', skipped};
+  return {items, skipped, base, discount};
+}

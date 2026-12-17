@@ -501,10 +501,14 @@ select.form-input{cursor:pointer;}
       <div class="pm-chips">
         <button type="button" class="pm-chip" data-preset="open">🎉 โปรเปิดร้าน (7 วัน)</button>
         <button type="button" class="pm-chip" data-preset="happy">⏰ Happy Hour</button>
+        <button type="button" class="pm-chip" data-preset="checkin">✅ เช็คอินลด 10% (พนักงานกด)</button>
         <button type="button" class="pm-chip" data-preset="min">💸 ครบ ฿100 ลด ฿20</button>
       </div>
     </div>
-    <div class="form-group"><label class="form-label">ชื่อโปรโมชั่น (ลูกค้าเห็น)</label><input class="form-input" id="pm-name" maxlength="40" placeholder="เช่น เปิดร้านลด 10%"></div>
+    <div class="form-group"><label class="form-label">วิธีใช้โปรโมชั่น</label>
+      <div class="seg" id="pm-mode"><button type="button" data-v="auto" class="on">อัตโนมัติ (ลูกค้าเห็น)</button><button type="button" data-v="manual">พนักงานกดใช้เอง</button></div>
+      <div id="pm-mode-hint" style="font-size:.72rem;color:var(--muted);margin-top:5px;"></div></div>
+    <div class="form-group"><label class="form-label">ชื่อโปรโมชั่น</label><input class="form-input" id="pm-name" maxlength="40" placeholder="เช่น เปิดร้านลด 10%"></div>
     <div class="form-group"><label class="form-label">ประเภทส่วนลด</label>
       <div class="seg" id="pm-type"><button type="button" data-v="percent" class="on">ลดเป็น %</button><button type="button" data-v="amount">ลดเป็นบาท</button></div></div>
     <div class="form-row">
@@ -540,7 +544,7 @@ select.form-input{cursor:pointer;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
-import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH } from './promo.js';
+import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=3';
 import { getDatabase, ref, onValue, set, update, remove, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -793,7 +797,7 @@ function renderPromos(){
     const on = p.active !== false;
     return `<div class="promo-row${on?'':' dim'}" data-id="${esc(p.id)}">
       <div class="promo-main">
-        <div class="promo-name">${esc(p.name)} <span class="promo-head">${esc(headline(p))}</span></div>
+        <div class="promo-name">${esc(p.name)}${isManual(p)?' <span class="promo-head" style="background:#e8e6dc;color:#111;">👤 พนักงานกดใช้</span>':''} <span class="promo-head">${esc(headline(p))}</span></div>
         <div class="promo-det">${esc(conditions(p))}</div>
         <div class="promo-st" style="color:${col}">${ico} ${esc(txt)}</div>
       </div>
@@ -827,6 +831,15 @@ function setPmType(t){
   $pm('pm-value').max = t==='percent' ? 100 : 100000;
 }
 const pmDays = () => [...document.querySelectorAll('#pm-days button.on')].map(b=>Number(b.dataset.d));
+let pmMode = 'auto';
+function setPmMode(m){
+  pmMode = m;
+  document.querySelectorAll('#pm-mode button').forEach(b=>b.classList.toggle('on', b.dataset.v===m));
+  $pm('pm-mode-hint').textContent = m==='manual'
+    ? 'ลูกค้าไม่เห็นโปรนี้ในหน้าสั่ง พนักงานกดใช้ที่หน้าเช็คบิลหลังตรวจสอบเงื่อนไข (เช่น เช็คอินแล้ว)'
+    : 'ระบบลดให้อัตโนมัติเมื่อเข้าเงื่อนไข และลูกค้าเห็นโปรในหน้าสั่ง';
+}
+document.getElementById('pm-mode').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ setPmMode(b.dataset.v); previewPromo(); } });
 function fillPromoForm(p){
   p = p || {};
   $pm('pm-name').value = p.name || '';
@@ -837,6 +850,7 @@ function fillPromoForm(p){
   $pm('pm-tstart').value = p.startTime || ''; $pm('pm-tend').value = p.endTime || '';
   const ds = normalizeDays(p.days);
   document.querySelectorAll('#pm-days button').forEach(b=>b.classList.toggle('on', ds.includes(Number(b.dataset.d))));
+  setPmMode(p.mode==='manual' ? 'manual' : 'auto');
   $pm('pm-active').checked = p.active !== false;
   $pm('pm-err').textContent = '';
   previewPromo();
@@ -856,6 +870,7 @@ function readPromoForm(){
   if((ts && !te) || (!ts && te)) return {err:'ช่วงเวลาต้องใส่ทั้ง “เริ่ม” และ “ถึงเวลา” (หรือเว้นว่างทั้งคู่ = ทั้งวัน)'};
   if(ts && te && ts===te) return {err:'เวลาเริ่มกับเวลาสิ้นสุดเหมือนกัน'};
   const data = {name, type:pmType, value, active: $pm('pm-active').checked};
+  if(pmMode==='manual') data.mode = 'manual';
   if(min>0) data.minSpend = min;
   if(sd) data.startDate = sd; if(ed) data.endDate = ed;
   if(ts && te){ data.startTime = ts; data.endTime = te; }
@@ -866,7 +881,7 @@ function previewPromo(){
   const r = readPromoForm();
   const p = r.data || {name:$pm('pm-name').value.trim() || 'ชื่อโปรโมชั่น', type:pmType, value:Number($pm('pm-value').value)||0, minSpend:Number($pm('pm-min').value)||0};
   const free = p.type==='amount' && (Number(p.value)||0) > 0 && (Number(p.minSpend)||0) < Number(p.value);
-  $pm('pm-preview').innerHTML = `<div style="font-size:.68rem;color:var(--muted);margin-bottom:3px;">ลูกค้าจะเห็น</div>🎉 <b>${esc(p.name)}</b> — ${esc(headline(p))}<br><span style="color:var(--muted)">${esc(conditions(p))}</span>`
+  $pm('pm-preview').innerHTML = `<div style="font-size:.68rem;color:var(--muted);margin-bottom:3px;">${pmMode==='manual'?'พนักงานจะเห็นที่หน้าเช็คบิล (ลูกค้าไม่เห็น)':'ลูกค้าจะเห็น'}</div>🎉 <b>${esc(p.name)}</b> — ${esc(headline(p))}<br><span style="color:var(--muted)">${esc(conditions(p))}</span>`
     + (free ? `<div id="pm-warn" style="margin-top:6px;color:#b45309;font-size:.74rem;">⚠️ ยอดขั้นต่ำน้อยกว่าส่วนลด ออเดอร์ยอดน้อยอาจกลายเป็นฟรี — ควรตั้งขั้นต่ำอย่างน้อย ฿${Number(p.value)}</div>` : '');
 }
 ['pm-name','pm-value','pm-min','pm-start','pm-end','pm-tstart','pm-tend'].forEach(id=>$pm(id).addEventListener('input', previewPromo));
@@ -878,6 +893,7 @@ const addDaysYmd = (ymd,n)=>{ const [y,m,d]=ymd.split('-').map(Number); const t=
 const PM_PRESETS = {
   open:  ()=>{ const t = shopTime(Date.now()).date; return {name:'เปิดร้านลด 10%', type:'percent', value:10, startDate:t, endDate:addDaysYmd(t,6), active:true}; },
   happy: ()=>({name:'Happy Hour ลด 10%', type:'percent', value:10, startTime:'14:00', endTime:'16:00', active:true}),
+  checkin: ()=>({name:'เช็คอินลด 10%', type:'percent', value:10, mode:'manual', active:true}),
   min:   ()=>({name:'ครบ ฿100 ลด ฿20', type:'amount', value:20, minSpend:100, active:true})
 };
 document.getElementById('promoPresets').addEventListener('click', e=>{
@@ -912,7 +928,7 @@ const ORD_ST = {'รอดำเนินการ':['#fff7ed','#ea580c'],'ก�
 let selectedOrders = new Set();
 let undoOps = [], undoTimer = null;   // เก็บการลบล่าสุดไว้เลิกทำ: {type:'order',id,data} หรือ {type:'items',id,items,total}
 const p2 = n => String(n).padStart(2,'0');
-const DISC_FIELDS = ['subtotal','discount','promoId','promo','promoType','promoValue'];
+const DISC_FIELDS = ['subtotal','discount','promoId','promo','promoType','promoValue','manual'];
 const itemsOf = o => Array.isArray(o.items) ? o.items : (o.items && typeof o.items==='object' ? Object.values(o.items) : []);
 
 function filteredOrders(){

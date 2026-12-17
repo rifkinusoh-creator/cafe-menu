@@ -118,6 +118,15 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .brand-logo{height:20px;width:auto;display:block;}
 .b-logo{display:block;width:150px;max-width:60%;height:auto;margin:0 auto 6px;}
 .sub{margin-top:4px;}
+
+.sp-box{margin:0 22px 14px;border:1.5px dashed #111;border-radius:14px;padding:12px;}
+.sp-t{font-size:.78rem;font-weight:700;margin-bottom:8px;}
+.sp-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1.5px solid #111;border-radius:12px;padding:10px 12px;margin-bottom:6px;font:600 .85rem 'Noto Sans Thai',sans-serif;color:#111;cursor:pointer;}
+.sp-btn:disabled{opacity:.45;cursor:not-allowed;}
+.sp-btn small{display:block;font-weight:400;color:#5f5a4e;font-size:.7rem;}
+.sp-cancel{background:#f6f4ee;}
+.sp-note{font-size:.7rem;color:#5f5a4e;margin-top:4px;}
+@media print{.sp-box{display:none!important;}}
 </style>
 </head>
 <body>
@@ -154,6 +163,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
+import { promoState, isManual, allocateManual, headline } from './promo.js?v=3';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=3';
 import { getDatabase, ref, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -254,6 +264,8 @@ function renderTableButtons(){
 }
 onValue(ref(db,'settings/tables'), snap=>{ tableList = normalizeTables(snap.val()); renderTableButtons(); });
 
+let promoList = [];
+onValue(ref(db,'promotions'), snap=>{ promoList = Object.entries(snap.val()||{}).map(([id,p])=>({id,...p})); });
 mountSoundButton();
 watchCalls(db,{ref,onValue,remove});
 let firstOrders=true, prevCount=0;
@@ -294,6 +306,37 @@ function targetOrders(){
     .sort((a,b)=>a.createdAt-b.createdAt);
 }
 
+window.applyManualPromo = async function(pid){
+  const p = promoList.find(x=>x.id===pid); if(!p) return;
+  if(promoState(p, Date.now())!=='running'){ alert('โปรนี้หมดเวลา/ปิดอยู่แล้วครับ'); return openBill(); }
+  const orders = targetOrders();
+  const al = allocateManual(p, orders);
+  if(al.error){ alert(al.error); return; }
+  const who = selectedTakeaway ? 'ลูกค้ากลับบ้าน' : `โต๊ะ ${selectedTable}`;
+  if(!confirm(`ยืนยันว่า${who}เข้าเงื่อนไข “${p.name}” แล้ว?\nส่วนลดรวม ฿${al.discount.toLocaleString()}`)) return;
+  const upd = {};
+  al.items.forEach(i=>{
+    const b = `orders/${i.id}/`;
+    upd[b+'subtotal']=i.subtotal; upd[b+'discount']=i.discount; upd[b+'total']=i.subtotal-i.discount;
+    upd[b+'promoId']=p.id; upd[b+'promo']=p.name; upd[b+'promoType']=p.type; upd[b+'promoValue']=Number(p.value); upd[b+'manual']=true;
+  });
+  try{ await update(ref(db), upd); }catch(e){ alert('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ'); return; }
+  openBill();
+};
+window.cancelManualPromo = async function(){
+  const list = targetOrders().filter(o=>o.manual);
+  if(!list.length) return;
+  if(!confirm('ยกเลิกส่วนลดโปรพนักงานของบิลนี้?')) return;
+  const upd = {};
+  list.forEach(o=>{
+    const b = `orders/${o.id}/`;
+    upd[b+'total'] = Number(o.subtotal) || (Number(o.total)+Number(o.discount||0));
+    ['subtotal','discount','promoId','promo','promoType','promoValue','manual'].forEach(k=>{ upd[b+k]=null; });
+  });
+  try{ await update(ref(db), upd); }catch(e){ alert('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ'); return; }
+  openBill();
+};
+
 window.openBill = async function(){
   if(!selectedTable && !selectedTakeaway) return;
   const orders = targetOrders();
@@ -327,6 +370,23 @@ window.openBill = async function(){
   });
   html+='</div>';
 
+  // ---- โปรโมชั่นที่พนักงานกดใช้เอง (เช่น เช็คอิน) ----
+  const manualDone = orders.filter(o=>o.manual);
+  let spHtml = '';
+  if(manualDone.length){
+    spHtml = `<div class="sp-box"><div class="sp-t">🎟️ ใช้โปรพนักงานแล้ว: ${esc(manualDone[0].promo||'')}</div><button class="sp-btn sp-cancel" onclick="cancelManualPromo()">↩ ยกเลิกส่วนลดนี้</button></div>`;
+  } else {
+    const now = Date.now();
+    const mp = promoList.filter(p=>isManual(p) && promoState(p, now)==='running');
+    if(mp.length){
+      spHtml = `<div class="sp-box"><div class="sp-t">🎟️ โปรโมชั่นพนักงาน (ตรวจเงื่อนไขก่อนกด)</div>` + mp.map(p=>{
+        const al = allocateManual(p, orders);
+        const sub = al.error ? esc(al.error) : `ลดได้ ฿${al.discount.toLocaleString()}${al.skipped?` · ข้าม ${al.skipped} ออเดอร์ที่มีส่วนลดแล้ว`:''}`;
+        return `<button class="sp-btn" ${al.error?'disabled':''} onclick="applyManualPromo('${esc(p.id)}')"><span>${esc(p.name)}<small>${sub}</small></span><span>${esc(headline(p))}</span></button>`;
+      }).join('') + `</div>`;
+    }
+  }
+  html+=spHtml;
   html+=`<div class="b-summary">
     <div class="sum-row">${selectedTakeaway ? `<span>สั่งกลับบ้าน</span><span>${esc(tkName)}</span>` : `<span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span>`}</div>
     ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div><div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}

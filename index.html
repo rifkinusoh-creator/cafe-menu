@@ -297,7 +297,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import { promoState, bestPromo, nearestHint, describePromo } from './promo.js';
+import { promoState, bestPromo, nearestHint, describePromo, isManual } from './promo.js?v=3';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -476,7 +476,7 @@ function pricing(){
            hint: best ? null : nearestHint(promoList, subtotal, nowTs()) };
 }
 function renderPromoBanner(){
-  const running = promoList.filter(p=>promoState(p, nowTs())==='running');
+  const running = promoList.filter(p=>!isManual(p) && promoState(p, nowTs())==='running');
   const box = document.getElementById('promoBanner');
   box.innerHTML = running.slice(0,3).map(p=>{
     const d = describePromo(p);
