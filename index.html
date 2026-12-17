@@ -207,7 +207,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .s-sub{color:rgba(249,249,240,.62);}
 .s-back{background:#f9f9f0;color:#0b0b0b;}
 
-.call-btn{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:60;border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:10px 16px;font:600 .82rem 'Noto Sans Thai',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer;}
+.call-btn{display:block;width:100%;margin:0 0 14px;border:1.5px solid #111;background:#111;color:#f6f4ee;border-radius:14px;padding:12px 16px;font:600 .9rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+.call-btn[hidden]{display:none;}
 .call-btn:disabled{background:#e8e6dc;color:#5f5a4e;border-color:#c9c5b6;box-shadow:none;}
 </style>
 </head>
@@ -237,6 +238,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
     <div class="modal-handle"></div>
     <div class="oh-title">ออเดอร์ของฉัน</div>
     <div class="oh-sub" id="ohSub"></div>
+    <button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
     <div id="ohBody"><div class="oh-loading">⏳ กำลังโหลด...</div></div>
   </div>
 </div>
@@ -270,9 +272,6 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
     </div>
   </div>
 </div>
-
-<!-- CALL STAFF -->
-<button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
 
 <!-- CART BAR -->
 <div class="cart-bar hidden" id="cartBar">
