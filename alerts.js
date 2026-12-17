@@ -179,6 +179,17 @@ export function mountSoundButton(){
   if(hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar,hdr.nextSibling); else document.body.prepend(bar);
 }
 
+// แจ้งเตือนออเดอร์ใหม่สำหรับหน้าอื่นๆ (แอดมิน/รายงาน) — ฟังเฉพาะออเดอร์ล่าสุด 1 ใบ จึงไม่โหลดข้อมูลเพิ่ม
+export function watchNewOrders(db, {ref,query,orderByChild,limitToLast,onValue}){
+  let lastKey = undefined;
+  onValue(query(ref(db,'orders'), orderByChild('createdAt'), limitToLast(1)), snap=>{
+    const keys = Object.keys(snap.val()||{});
+    const k = keys.length ? keys[0] : null;
+    if(lastKey !== undefined && k && k !== lastKey) playOrderSound();   // ครั้งแรกแค่จดไว้ ไม่เตือน
+    lastKey = k;
+  });
+}
+
 // แถบแจ้งเตือนเรียกพนักงานจาก calls/ — ใช้ร่วมกันทั้งหน้าครัวและหน้าเช็คบิล
 export function watchCalls(db, {ref,onValue,remove}){
   const bar=document.createElement('div');

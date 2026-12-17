@@ -579,7 +579,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=3';
 import { watchOrders } from './orders-live.js?v=1';
-import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=7';
+import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -591,6 +592,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
+mountSoundButton(); watchCalls(db,{ref,onValue,remove}); watchNewOrders(db,{ref,query,orderByChild,limitToLast,onValue});
 
 const DEFAULT_CATS = [
   {key:'coffee',name:'กาแฟ',emoji:'☕'},
