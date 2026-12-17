@@ -54,6 +54,36 @@ html{scroll-behavior:smooth;}
 .sec.collapsed .sec-title::before{transform:rotate(-90deg);}
 .sec.collapsed .sec-body, .sec.collapsed .sec-tools{display:none;}
 
+/* PROMOTIONS */
+.promo-list{display:flex;flex-direction:column;gap:10px;margin-bottom:26px;}
+.promo-row{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;}
+.promo-row.dim{opacity:.62;}
+.promo-main{flex:1;min-width:0;}
+.promo-name{font-size:.95rem;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.promo-head{background:var(--text);color:#fff;font-size:.7rem;font-weight:700;border-radius:20px;padding:2px 10px;}
+.promo-det{font-size:.76rem;color:var(--muted);margin-top:4px;line-height:1.55;}
+.promo-st{font-size:.72rem;font-weight:600;margin-top:6px;}
+.promo-act{display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.sw{width:42px;height:24px;border-radius:14px;border:none;background:#d6d2c6;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0;}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+.sw[aria-checked="true"]{background:var(--text);}
+.sw[aria-checked="true"]::after{transform:translateX(18px);}
+.promo-empty{background:var(--white);border:1.5px dashed var(--border);border-radius:14px;padding:20px;text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:26px;}
+.pm-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.pm-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:20px;padding:6px 13px;font-family:inherit;font-size:.78rem;cursor:pointer;color:var(--text);}
+.pm-chip:hover{border-color:var(--text);}
+.seg{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:3px;gap:3px;}
+.seg button{flex:1;border:none;background:none;border-radius:9px;padding:8px;font-family:inherit;font-size:.82rem;cursor:pointer;color:var(--muted);}
+.seg button.on{background:var(--text);color:#fff;font-weight:600;}
+.day-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.day-chips button{width:40px;height:34px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);font-family:inherit;font-size:.78rem;cursor:pointer;color:var(--text);}
+.day-chips button.on{background:var(--text);color:#fff;border-color:var(--text);}
+.pm-active{display:flex;gap:8px;align-items:center;font-size:.85rem;margin:4px 0 10px;cursor:pointer;}
+.pm-preview{background:var(--bg);border:1.5px dashed var(--border);border-radius:12px;padding:10px 12px;font-size:.8rem;line-height:1.6;margin-bottom:6px;}
+.pm-preview b{font-size:.9rem;}
+.pm-err{min-height:1.2em;font-size:.78rem;color:var(--red);margin:6px 0 2px;}
+.ord-promo{font-size:.72rem;color:#7c3aed;margin-top:3px;}
+
 /* TABLES & QR */
 .tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .qr-url{font-size:.74rem;color:var(--muted);margin-bottom:12px;word-break:break-all;}
@@ -256,6 +286,7 @@ select.form-input{cursor:pointer;}
     <a class="hub-card" href="index.html" target="_blank" rel="noopener"><span class="hub-ico">📱</span><span><b>หน้าลูกค้า</b><small>เปิดดูเมนูที่ลูกค้าเห็น (แท็บใหม่)</small></span></a>
   </div>
   <div class="jump">
+    <a href="#promosSection">🎉 โปรโมชั่น</a>
     <a href="#tablesSection">🪑 โต๊ะ &amp; QR</a>
     <a href="#promptpaySection">💳 PromptPay</a>
     <a href="#moveSection">🔄 ย้ายโต๊ะ</a>
@@ -265,6 +296,17 @@ select.form-input{cursor:pointer;}
     <button type="button" class="jump-btn jump-first" onclick="setAllSections(true)" title="ย่อทุกส่วน">⊟ ย่อทั้งหมด</button>
     <button type="button" class="jump-btn" onclick="setAllSections(false)" title="ขยายทุกส่วน">⊞ ขยายทั้งหมด</button>
   </div>
+
+  <!-- PROMOTIONS -->
+  <section class="sec" data-sec="promos">
+  <div id="promosSection" class="sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    <div class="section-title sec-title" style="margin:0;flex:1;min-width:150px;">🎉 โปรโมชั่น</div>
+    <button class="add-btn-hdr sec-tools" style="white-space:nowrap;" onclick="openPromo()">+ เพิ่มโปรโมชั่น</button>
+  </div>
+  <div class="sec-body">
+  <div class="promo-list" id="promoList"><div class="loading">กำลังโหลด...</div></div>
+  </div>
+  </section>
 
   <!-- TABLES & QR -->
   <section class="sec sec-tables" data-sec="tables">
@@ -290,11 +332,11 @@ select.form-input{cursor:pointer;}
   <div id="promptpaySection" class="section-title sec-title" style="margin-bottom:14px;">💳 ตั้งค่า PromptPay</div>
   <div class="sec-body">
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
-    <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">เบอร์โทรที่ผูก PromptPay — QR จะแสดงอัตโนมัติในหน้าเช็คบิล</div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">ใช้ได้ 3 แบบ: เบอร์โทร 10 หลัก · เลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก · e-Wallet ID 15 หลัก (ต้องลงทะเบียน PromptPay กับธนาคารไว้ก่อน) — QR จะแสดงในหน้าเช็คบิล</div>
     <div style="display:flex;gap:10px;align-items:flex-end;">
       <div style="flex:1;">
-        <div class="form-label" style="margin-bottom:5px;">เบอร์ PromptPay</div>
-        <input class="form-input" id="ppInput" type="tel" placeholder="0812345678" maxlength="10">
+        <div class="form-label" style="margin-bottom:5px;">เบอร์โทร / เลขบัตร ปชช. / เลขผู้เสียภาษี</div>
+        <input class="form-input" id="ppInput" type="tel" placeholder="เบอร์ 10 หลัก หรือเลข 13 หลัก" maxlength="17" inputmode="numeric">
       </div>
       <button class="add-btn-hdr" onclick="savePromptPay()" style="white-space:nowrap;padding:10px 18px;">บันทึก</button>
     </div>
@@ -450,12 +492,55 @@ select.form-input{cursor:pointer;}
   </div>
 </div>
 
+<!-- PROMOTION MODAL -->
+<div class="overlay" id="promoOverlay">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-title" id="promoModalTitle">เพิ่มโปรโมชั่น</div>
+    <div class="form-group" id="promoPresets">
+      <label class="form-label">เริ่มจากแบบสำเร็จรูป</label>
+      <div class="pm-chips">
+        <button type="button" class="pm-chip" data-preset="open">🎉 โปรเปิดร้าน (7 วัน)</button>
+        <button type="button" class="pm-chip" data-preset="happy">⏰ Happy Hour</button>
+        <button type="button" class="pm-chip" data-preset="min">💸 ครบ ฿100 ลด ฿20</button>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">ชื่อโปรโมชั่น (ลูกค้าเห็น)</label><input class="form-input" id="pm-name" maxlength="40" placeholder="เช่น เปิดร้านลด 10%"></div>
+    <div class="form-group"><label class="form-label">ประเภทส่วนลด</label>
+      <div class="seg" id="pm-type"><button type="button" data-v="percent" class="on">ลดเป็น %</button><button type="button" data-v="amount">ลดเป็นบาท</button></div></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" id="pm-value-lbl">ลดกี่ %</label><input class="form-input" id="pm-value" type="number" min="1" step="1" inputmode="numeric"></div>
+      <div class="form-group"><label class="form-label">ยอดสั่งขั้นต่ำ (฿)</label><input class="form-input" id="pm-min" type="number" min="0" step="1" inputmode="numeric" placeholder="ไม่ใส่ = ไม่มีขั้นต่ำ"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ตั้งแต่วันที่</label><input class="form-input" id="pm-start" type="date"></div>
+      <div class="form-group"><label class="form-label">ถึงวันที่</label><input class="form-input" id="pm-end" type="date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ช่วงเวลา: เริ่ม</label><input class="form-input" id="pm-tstart" type="time"></div>
+      <div class="form-group"><label class="form-label">ถึงเวลา</label><input class="form-input" id="pm-tend" type="time"></div>
+    </div>
+    <div style="font-size:.7rem;color:var(--muted);margin:-6px 0 12px;">ไม่ใส่วันที่/เวลา = ใช้ได้ตลอด · เวลาตามเวลาไทย</div>
+    <div class="form-group"><label class="form-label">ใช้ได้เฉพาะวัน (ไม่เลือก = ทุกวัน)</label>
+      <div class="day-chips" id="pm-days">
+        <button type="button" data-d="0">อา</button><button type="button" data-d="1">จ</button><button type="button" data-d="2">อ</button><button type="button" data-d="3">พ</button><button type="button" data-d="4">พฤ</button><button type="button" data-d="5">ศ</button><button type="button" data-d="6">ส</button>
+      </div></div>
+    <label class="pm-active"><input type="checkbox" id="pm-active" checked> เปิดใช้งานโปรโมชั่นนี้</label>
+    <div class="pm-preview" id="pm-preview"></div>
+    <div class="pm-err" id="pm-err" role="alert"></div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closePromo()">ยกเลิก</button>
+      <button class="m-save" onclick="savePromo()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div class="undo-bar" id="undoBar"><span></span><button type="button" onclick="undoDelete()">เลิกทำ</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
+import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH } from './promo.js';
 import { getDatabase, ref, onValue, set, update, remove, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -644,16 +729,16 @@ onValue(ref(db,'settings/promptpay'), snap=>{
   const val = snap.val()||'';
   document.getElementById('ppInput').value = val;
   document.getElementById('ppStatus').textContent = val
-    ? `✓ ตั้งค่าแล้ว: ${val.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3')}`
+    ? `✓ ตั้งค่าแล้ว (${val.length===10?'เบอร์โทร':val.length===13?'เลขบัตร/เลขผู้เสียภาษี':'e-Wallet'}): ${val.length===10 ? val.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3') : val}`
     : 'ยังไม่ได้ตั้งค่า';
   document.getElementById('ppStatus').style.color = val ? 'var(--brand)' : 'var(--muted)';
 });
 
 window.savePromptPay = async function(){
   const val = document.getElementById('ppInput').value.replace(/[^0-9]/g,'');
-  if(!val||val.length!==10){ alert('กรุณากรอกเบอร์โทร 10 หลักครับ'); return; }
+  if(![10,13,15].includes(val.length)){ alert('กรุณากรอกเบอร์โทร 10 หลัก, เลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก หรือ e-Wallet ID 15 หลักครับ'); return; }
   await set(ref(db,'settings/promptpay'), val);
-  showToast('บันทึกเบอร์ PromptPay แล้ว ✓');
+  showToast('บันทึก PromptPay แล้ว ✓');
 };
 
 // ================= ย่อ/ขยายแต่ละส่วน (จำสถานะไว้ในเครื่องที่ใช้) =================
@@ -681,12 +766,153 @@ const expandHash = () => { if(location.hash) expandFor(decodeURIComponent(locati
 expandHash();
 window.addEventListener('hashchange', expandHash);   // เปิดลิงก์ #ส่วน / กดย้อนกลับ ในหน้าที่เปิดอยู่แล้ว
 
+// ================= โปรโมชั่น =================
+let promos = {};          // id -> ข้อมูลโปร
+let editPromoId = null, pmType = 'percent';
+onValue(ref(db,'promotions'), snap=>{ promos = snap.val() || {}; renderPromos(); });
+setInterval(()=>renderPromos(), 30000);       // สถานะ "ใช้งานอยู่ตอนนี้" เปลี่ยนตามเวลา
+
+const PM_STATE = {
+  running:['🟢','ใช้งานอยู่ตอนนี้','#16a34a'], off:['⏸','ปิดอยู่','#6b7280'], expired:['⌛','หมดเวลาแล้ว','#9ca3af'],
+  outside:['🕒','เปิดอยู่ แต่ตอนนี้ยังไม่ถึงวัน/เวลาที่กำหนด','#ea580c']
+};
+function pmStatus(p){
+  const st = promoState(p, Date.now());
+  if(st==='scheduled') return ['⏳', `ยังไม่เริ่ม (เริ่ม ${fmtDateTh(p.startDate)})`, '#2563eb'];
+  return PM_STATE[st];
+}
+function renderPromos(){
+  const box = document.getElementById('promoList');
+  const list = Object.entries(promos).map(([id,p])=>({id,...p})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length){
+    box.innerHTML = '<div class="promo-empty">ยังไม่มีโปรโมชั่น<br>กด “+ เพิ่มโปรโมชั่น” แล้วเลือกแบบสำเร็จรูป เช่น โปรเปิดร้าน ได้เลยครับ</div>';
+    return;
+  }
+  box.innerHTML = list.map(p=>{
+    const [ico,txt,col] = pmStatus(p);
+    const on = p.active !== false;
+    return `<div class="promo-row${on?'':' dim'}" data-id="${esc(p.id)}">
+      <div class="promo-main">
+        <div class="promo-name">${esc(p.name)} <span class="promo-head">${esc(headline(p))}</span></div>
+        <div class="promo-det">${esc(conditions(p))}</div>
+        <div class="promo-st" style="color:${col}">${ico} ${esc(txt)}</div>
+      </div>
+      <div class="promo-act">
+        <button class="sw" role="switch" aria-checked="${on}" title="${on?'ปิดโปรนี้':'เปิดโปรนี้'}" data-act="toggle" data-id="${esc(p.id)}"></button>
+        <button class="i-btn i-edit" data-act="edit" data-id="${esc(p.id)}" title="แก้ไข">✏️</button>
+        <button class="i-btn i-del" data-act="del" data-id="${esc(p.id)}" title="ลบ">🗑️</button>
+      </div></div>`;
+  }).join('');
+}
+document.getElementById('promoList').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const id = b.dataset.id, p = promos[id]; if(!p) return;
+  try{
+    if(b.dataset.act==='toggle'){
+      await update(ref(db,`promotions/${id}`), {active: p.active===false});
+      showToast(p.active===false ? `เปิดโปร “${p.name}” แล้ว ✓` : `ปิดโปร “${p.name}” แล้ว`);
+    } else if(b.dataset.act==='edit') openPromo(id);
+    else if(b.dataset.act==='del'){
+      if(!confirm(`ลบโปรโมชั่น “${p.name}” ใช่ไหมครับ?\n(ออเดอร์เก่าที่เคยใช้โปรนี้ยังเก็บส่วนลดไว้เหมือนเดิม)`)) return;
+      await remove(ref(db,`promotions/${id}`)); showToast('ลบโปรโมชั่นแล้ว');
+    }
+  }catch(err){ alert('ทำรายการไม่สำเร็จ: '+err.message); }
+});
+
+const $pm = id => document.getElementById(id);
+function setPmType(t){
+  pmType = t;
+  document.querySelectorAll('#pm-type button').forEach(b=>b.classList.toggle('on', b.dataset.v===t));
+  $pm('pm-value-lbl').textContent = t==='percent' ? 'ลดกี่ %' : 'ลดกี่บาท';
+  $pm('pm-value').max = t==='percent' ? 100 : 100000;
+}
+const pmDays = () => [...document.querySelectorAll('#pm-days button.on')].map(b=>Number(b.dataset.d));
+function fillPromoForm(p){
+  p = p || {};
+  $pm('pm-name').value = p.name || '';
+  setPmType(p.type==='amount' ? 'amount' : 'percent');
+  $pm('pm-value').value = p.value || '';
+  $pm('pm-min').value = p.minSpend || '';
+  $pm('pm-start').value = p.startDate || ''; $pm('pm-end').value = p.endDate || '';
+  $pm('pm-tstart').value = p.startTime || ''; $pm('pm-tend').value = p.endTime || '';
+  const ds = normalizeDays(p.days);
+  document.querySelectorAll('#pm-days button').forEach(b=>b.classList.toggle('on', ds.includes(Number(b.dataset.d))));
+  $pm('pm-active').checked = p.active !== false;
+  $pm('pm-err').textContent = '';
+  previewPromo();
+}
+// อ่านฟอร์ม -> {data} หรือ {err}
+function readPromoForm(){
+  const name = $pm('pm-name').value.trim();
+  const value = Number($pm('pm-value').value);
+  const min = $pm('pm-min').value === '' ? 0 : Number($pm('pm-min').value);
+  const sd = $pm('pm-start').value, ed = $pm('pm-end').value, ts = $pm('pm-tstart').value, te = $pm('pm-tend').value;
+  if(!name) return {err:'กรุณาใส่ชื่อโปรโมชั่น'};
+  if(!Number.isFinite(value) || value<=0) return {err: pmType==='percent' ? 'กรุณาใส่เปอร์เซ็นต์ที่ลด' : 'กรุณาใส่จำนวนบาทที่ลด'};
+  if(pmType==='percent' && value>100) return {err:'ลดได้สูงสุด 100%'};
+  if(!Number.isInteger(value)) return {err:'ใส่เป็นจำนวนเต็มครับ'};
+  if(!Number.isFinite(min) || min<0 || !Number.isInteger(min)) return {err:'ยอดขั้นต่ำต้องเป็นจำนวนเต็ม 0 ขึ้นไป'};
+  if(sd && ed && sd>ed) return {err:'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม'};
+  if((ts && !te) || (!ts && te)) return {err:'ช่วงเวลาต้องใส่ทั้ง “เริ่ม” และ “ถึงเวลา” (หรือเว้นว่างทั้งคู่ = ทั้งวัน)'};
+  if(ts && te && ts===te) return {err:'เวลาเริ่มกับเวลาสิ้นสุดเหมือนกัน'};
+  const data = {name, type:pmType, value, active: $pm('pm-active').checked};
+  if(min>0) data.minSpend = min;
+  if(sd) data.startDate = sd; if(ed) data.endDate = ed;
+  if(ts && te){ data.startTime = ts; data.endTime = te; }
+  const ds = pmDays(); if(ds.length && ds.length<7){ data.days = {}; ds.forEach(d=>{ data.days[d] = true; }); }
+  return {data};
+}
+function previewPromo(){
+  const r = readPromoForm();
+  const p = r.data || {name:$pm('pm-name').value.trim() || 'ชื่อโปรโมชั่น', type:pmType, value:Number($pm('pm-value').value)||0, minSpend:Number($pm('pm-min').value)||0};
+  const free = p.type==='amount' && (Number(p.value)||0) > 0 && (Number(p.minSpend)||0) < Number(p.value);
+  $pm('pm-preview').innerHTML = `<div style="font-size:.68rem;color:var(--muted);margin-bottom:3px;">ลูกค้าจะเห็น</div>🎉 <b>${esc(p.name)}</b> — ${esc(headline(p))}<br><span style="color:var(--muted)">${esc(conditions(p))}</span>`
+    + (free ? `<div id="pm-warn" style="margin-top:6px;color:#b45309;font-size:.74rem;">⚠️ ยอดขั้นต่ำน้อยกว่าส่วนลด ออเดอร์ยอดน้อยอาจกลายเป็นฟรี — ควรตั้งขั้นต่ำอย่างน้อย ฿${Number(p.value)}</div>` : '');
+}
+['pm-name','pm-value','pm-min','pm-start','pm-end','pm-tstart','pm-tend'].forEach(id=>$pm(id).addEventListener('input', previewPromo));
+document.getElementById('pm-type').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ setPmType(b.dataset.v); previewPromo(); } });
+document.getElementById('pm-days').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ b.classList.toggle('on'); previewPromo(); } });
+$pm('pm-active').addEventListener('change', previewPromo);
+
+const addDaysYmd = (ymd,n)=>{ const [y,m,d]=ymd.split('-').map(Number); const t=new Date(Date.UTC(y,m-1,d+n)); return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(t.getUTCDate()).padStart(2,'0')}`; };
+const PM_PRESETS = {
+  open:  ()=>{ const t = shopTime(Date.now()).date; return {name:'เปิดร้านลด 10%', type:'percent', value:10, startDate:t, endDate:addDaysYmd(t,6), active:true}; },
+  happy: ()=>({name:'Happy Hour ลด 10%', type:'percent', value:10, startTime:'14:00', endTime:'16:00', active:true}),
+  min:   ()=>({name:'ครบ ฿100 ลด ฿20', type:'amount', value:20, minSpend:100, active:true})
+};
+document.getElementById('promoPresets').addEventListener('click', e=>{
+  const b = e.target.closest('[data-preset]'); if(b){ fillPromoForm(PM_PRESETS[b.dataset.preset]()); }
+});
+window.openPromo = function(id){
+  editPromoId = id || null;
+  $pm('promoModalTitle').textContent = id ? 'แก้ไขโปรโมชั่น' : 'เพิ่มโปรโมชั่น';
+  $pm('promoPresets').style.display = id ? 'none' : '';
+  fillPromoForm(id ? promos[id] : {});
+  $pm('promoOverlay').classList.add('open');
+  setTimeout(()=>$pm('pm-name').focus(), 150);
+};
+window.closePromo = function(){ $pm('promoOverlay').classList.remove('open'); };
+document.getElementById('promoOverlay').addEventListener('click', e=>{ if(e.target.id==='promoOverlay') closePromo(); });
+window.savePromo = async function(){
+  const r = readPromoForm();
+  $pm('pm-err').textContent = r.err || '';
+  if(r.err) return;
+  const data = r.data;
+  data.createdAt = editPromoId && promos[editPromoId] && promos[editPromoId].createdAt ? promos[editPromoId].createdAt : Date.now();
+  try{
+    if(editPromoId) await set(ref(db,`promotions/${editPromoId}`), data);   // set ทั้งก้อน: ช่องที่เว้นว่างจะถูกล้างออกจริง
+    else await push(ref(db,'promotions'), data);
+    closePromo(); showToast(editPromoId ? 'แก้ไขโปรโมชั่นแล้ว ✓' : 'เพิ่มโปรโมชั่นแล้ว ✓');
+  }catch(err){ $pm('pm-err').textContent = 'บันทึกไม่สำเร็จ: '+err.message; }
+};
+
 // ================= ออเดอร์: ดู / ลบ (มีเลิกทำ 10 วินาที) =================
 const ORD_LIMIT = 200;
 const ORD_ST = {'รอดำเนินการ':['#fff7ed','#ea580c'],'กำลังทำ':['#eff6ff','#2563eb'],'เสร็จแล้ว':['#f0fdf4','#16a34a'],'ชำระแล้ว':['#f5f3ff','#7c3aed']};
 let selectedOrders = new Set();
 let undoOps = [], undoTimer = null;   // เก็บการลบล่าสุดไว้เลิกทำ: {type:'order',id,data} หรือ {type:'items',id,items,total}
 const p2 = n => String(n).padStart(2,'0');
+const DISC_FIELDS = ['subtotal','discount','promoId','promo','promoType','promoValue'];
 const itemsOf = o => Array.isArray(o.items) ? o.items : (o.items && typeof o.items==='object' ? Object.values(o.items) : []);
 
 function filteredOrders(){
@@ -711,11 +937,12 @@ function renderOrdersAdmin(){
     const d = typeof o.createdAt==='number' ? new Date(o.createdAt) : null;
     const when = d ? `<b>${d.getDate()}/${d.getMonth()+1} ${p2(d.getHours())}:${p2(d.getMinutes())}</b>` : '<b>ไม่ทราบเวลา</b>';
     const items = itemsOf(o);
+    const discLine = Number(o.discount) > 0 ? `<div class="ord-promo">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : '';
     const [bg,fg] = ORD_ST[o.status] || ['#f3f4f6','#6b7280'];
     return `<div class="ord-row" data-id="${esc(o.id)}">
       <input type="checkbox" class="ord-chk" data-id="${esc(o.id)}" ${selectedOrders.has(o.id)?'checked':''} aria-label="เลือกออเดอร์">
       <div class="ord-time">${when}${o.type==='takeaway' ? '🥡 '+esc(o.customerName||'-') : 'โต๊ะ '+esc(o.table)}</div>
-      <div class="ord-items">${items.map((i,n)=>`<div class="ord-item"><span>${esc(i&&i.name)} <span style="color:var(--muted)">฿${esc(i&&i.price)}</span></span><button class="ord-x" data-id="${esc(o.id)}" data-i="${n}" title="ลบเฉพาะรายการนี้" aria-label="ลบรายการ">✕</button></div>`).join('')}</div>
+      <div class="ord-items">${items.map((i,n)=>`<div class="ord-item"><span>${esc(i&&i.name)} <span style="color:var(--muted)">฿${esc(i&&i.price)}</span></span><button class="ord-x" data-id="${esc(o.id)}" data-i="${n}" title="ลบเฉพาะรายการนี้" aria-label="ลบรายการ">✕</button></div>`).join('')}${discLine}</div>
       <div class="ord-side">
         <div class="ord-total">฿${esc(o.total)}</div>
         <div class="ord-act"><span class="ord-st" style="background:${bg};color:${fg}">${esc(o.status||'-')}</span>
@@ -780,17 +1007,27 @@ async function deleteOrderItem(id, idx){
     return deleteOrders([id], {lead:`ออเดอร์${whoText(o)} เหลือรายการเดียว (“${it.name}”) จึงต้องลบทั้งออเดอร์`});
   }
   const rest = items.filter((_,n)=>n!==idx);
-  const oldTotal = Number(o.total)||items.reduce((t,x)=>t+(Number(x&&x.price)||0),0);
-  const newTotal = rest.reduce((t,x)=>t+(Number(x&&x.price)||0),0);
+  const oldTotal = Number(o.total) || 0;
+  const newSubtotal = rest.reduce((t,x)=>t+(Number(x&&x.price)||0),0);
+  const hasDisc = Number(o.discount) > 0 && !!o.promoType;
+  const newDisc = hasDisc ? recalcOrderDiscount(o, newSubtotal) : 0;     // ใช้ชนิด/ค่าของโปรที่บันทึกไว้ในออเดอร์
+  const newTotal = newSubtotal - newDisc;
+  const patch = {items: rest, total: newTotal};
+  if(hasDisc){
+    if(newDisc > 0){ patch.subtotal = newSubtotal; patch.discount = newDisc; }
+    else DISC_FIELDS.forEach(k=>{ patch[k] = null; });                    // ส่วนลดเหลือ 0 → เอาฟิลด์โปรออกทั้งชุด
+  }
   let msg = `ลบรายการ “${it.name}” (฿${Number(it.price)||0}) ออกจากออเดอร์${whoText(o)} ใช่ไหมครับ?\nยอดออเดอร์จะเปลี่ยนจาก ฿${oldTotal.toLocaleString('th-TH')} เป็น ฿${newTotal.toLocaleString('th-TH')}`;
+  if(hasDisc) msg += `\n• ส่วนลด “${o.promo||'โปรโมชั่น'}” คำนวณใหม่: ฿${Number(o.discount)} → ฿${newDisc}`;
   if(o.status==='ชำระแล้ว') msg += '\n• ออเดอร์นี้ชำระแล้ว ยอดในรายงานยอดขายจะลดลงตามนี้';
   msg += '\n\n(เลิกทำได้ภายใน 10 วินาทีหลังลบ)';
   if(!confirm(msg)) return;
-  const op = {type:'items', id, items: JSON.parse(JSON.stringify(items)), total: o.total};
+  const before = {items: JSON.parse(JSON.stringify(items)), total: o.total};
+  DISC_FIELDS.forEach(k=>{ before[k] = o[k] === undefined ? null : o[k]; });   // ค่าเดิมของทุกฟิลด์ที่อาจเปลี่ยน (null = เดิมไม่มี)
   try{
-    await update(ref(db,`orders/${id}`), {items: rest, total: newTotal});
+    await update(ref(db,`orders/${id}`), patch);
   }catch(e){ alert('ลบรายการไม่สำเร็จ: '+e.message); return; }
-  pushUndo([op]);
+  pushUndo([{type:'items', id, before}]);
 }
 
 function pushUndo(ops){
@@ -809,7 +1046,7 @@ window.undoDelete = async function(){
   try{
     for(const op of [...ops].reverse()){    // ย้อนกลับจากล่าสุดไปเก่าสุด
       if(op.type==='order') await set(ref(db,`orders/${op.id}`), op.data);
-      else await update(ref(db,`orders/${op.id}`), {items: op.items, total: op.total});   // คืนเฉพาะรายการ/ยอด ไม่ทับสถานะที่ครัวอาจเปลี่ยนไปแล้ว
+      else await update(ref(db,`orders/${op.id}`), op.before);   // คืนเฉพาะรายการ/ยอด/ส่วนลด ไม่ทับสถานะที่ครัวอาจเปลี่ยนไปแล้ว
     }
     showToast('กู้คืนแล้ว ✓');
   }catch(e){ alert('กู้คืนไม่สำเร็จ: '+e.message); }

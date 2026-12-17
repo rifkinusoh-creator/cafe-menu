@@ -128,6 +128,19 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .hdr-right{display:flex;align-items:center;gap:8px;}
 
 /* ORDER HISTORY MODAL */
+.promo-banner{padding:12px 18px 0;display:flex;flex-direction:column;gap:8px;}
+.promo-banner:empty{display:none;}
+.pb-card{background:var(--text);color:#f9f9f0;border-radius:14px;padding:11px 14px;display:flex;gap:11px;align-items:center;}
+.pb-ico{font-size:1.5rem;flex-shrink:0;}
+.pb-t{font-weight:700;font-size:.9rem;line-height:1.35;}
+.pb-h{display:inline-block;background:#f9f9f0;color:#111;border-radius:20px;padding:1px 9px;font-size:.7rem;font-weight:700;margin-left:6px;vertical-align:middle;white-space:nowrap;}
+.pb-d{font-size:.72rem;opacity:.72;margin-top:3px;line-height:1.5;}
+.pb-more{font-size:.72rem;color:var(--muted);text-align:center;}
+.cart-sum{margin:12px 0 2px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:.84rem;}
+.cs-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;}
+.cs-row.disc{color:#15803d;font-weight:700;}
+.cs-hint{font-size:.76rem;color:#7a5c1e;line-height:1.5;}
+.oh-disc{font-size:.72rem;color:#7c3aed;text-align:right;margin-top:6px;}
 .tk-box{margin:14px 0 6px;}
 .tk-lbl{display:block;font-size:.74rem;font-weight:600;color:var(--muted);margin-bottom:6px;}
 .tk-lbl span{color:var(--red);}
@@ -193,6 +206,9 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .s-tbl{background:rgba(249,249,240,.1);color:#f9f9f0;border-color:rgba(249,249,240,.3);}
 .s-sub{color:rgba(249,249,240,.62);}
 .s-back{background:#f9f9f0;color:#0b0b0b;}
+
+.call-btn{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:60;border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:10px 16px;font:600 .82rem 'Noto Sans Thai',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer;}
+.call-btn:disabled{background:#e8e6dc;color:#5f5a4e;border-color:#c9c5b6;box-shadow:none;}
 </style>
 </head>
 <body>
@@ -225,6 +241,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   </div>
 </div>
 
+<div class="promo-banner" id="promoBanner" aria-live="polite"></div>
 <div class="menu" id="menu"></div>
 
 <!-- OPTIONS MODAL -->
@@ -241,17 +258,21 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
     <div class="modal-handle"></div>
     <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
     <div id="cartItems"></div>
+    <div id="cartSummary"></div>
     <div class="tk-box" id="tkBox" hidden>
       <label class="tk-lbl" for="tkName">ชื่อผู้รับ <span>*</span></label>
       <input id="tkName" class="tk-input" maxlength="30" autocomplete="off" placeholder="ชื่อที่ใช้เรียกตอนรับของ">
       <div class="tk-err" id="tkErr" role="alert"></div>
     </div>
     <div class="sheet-foot">
-      <div><div class="sheet-total-lbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
+      <div><div class="sheet-total-lbl" id="sheetTotalLbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
       <button class="place-btn" onclick="placeOrder()">สั่งอาหาร →</button>
     </div>
   </div>
 </div>
+
+<!-- CALL STAFF -->
+<button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
 
 <!-- CART BAR -->
 <div class="cart-bar hidden" id="cartBar">
@@ -260,7 +281,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
       <div class="cart-badge" id="cartCount">0</div>
       <div class="cart-lbl">รายการ</div>
     </div>
-    <div><div class="cart-sub">ยอดรวม</div><div class="cart-price">฿<span id="cartTotal">0</span></div></div>
+    <div><div class="cart-sub" id="cartSubLbl">ยอดรวม</div><div class="cart-price">฿<span id="cartTotal">0</span></div></div>
   </div>
   <button class="cart-cta" onclick="openCart()">ดูออเดอร์และสั่งอาหาร →</button>
 </div>
@@ -276,7 +297,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, push, serverTimestamp, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { promoState, bestPromo, nearestHint, describePromo } from './promo.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -331,6 +353,29 @@ function getClientId(){
   }
   return id;
 }
+// ---- เรียกพนักงานเก็บเงิน (เฉพาะลูกค้าที่สแกน QR โต๊ะ) ----
+function chime(){
+  try{
+    const c=new (window.AudioContext||window.webkitAudioContext)();
+    [880,1175].forEach((f,i)=>{ const o=c.createOscillator(),g=c.createGain(); o.type='triangle'; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+      const t=c.currentTime+i*.18; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.3); o.start(t); o.stop(t+.32); });
+  }catch(e){}
+}
+if(tableNo){
+  const cb=document.getElementById('callBtn'); cb.hidden=false;
+  onValue(ref(db,'calls/'+tableNo), snap=>{
+    const on=snap.exists();
+    cb.disabled=on; cb.textContent=on?'✓ เรียกแล้ว รอสักครู่นะครับ':'🔔 เรียกพนักงานเก็บเงิน';
+  });
+}
+window.callStaff = async function(){
+  const cb=document.getElementById('callBtn'); if(cb.disabled) return;
+  cb.disabled=true;
+  try{
+    await set(ref(db,'calls/'+tableNo),{table:String(tableNo),kind:'bill',createdAt:serverTimestamp()});
+    chime();
+  }catch(e){ cb.disabled=false; alert('เรียกไม่สำเร็จ กรุณาลองใหม่ หรือโบกมือเรียกพนักงานครับ'); }
+};
 const clientId = isTakeaway ? getClientId() : '';
 if(tableNo){
   document.getElementById('tableChip').innerHTML =
@@ -404,7 +449,7 @@ function renderOrderHistory(){
         </div>
         ${isTakeaway && o.customerName ? `<div class="oh-who">👤 ${esc(o.customerName)}</div>` : ''}
         ${itemsHtml}
-        <div class="oh-total">฿${esc(o.total)}</div>
+        ${Number(o.discount)>0 ? `<div class="oh-disc">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : ''}<div class="oh-total">฿${esc(o.total)}</div>
       </div>`;
   }).join('');
 }
@@ -412,6 +457,51 @@ function renderOrderHistory(){
 document.getElementById('ohModal').addEventListener('click',e=>{
   if(e.target.id==='ohModal') document.getElementById('ohModal').classList.remove('open');
 });
+
+// ================= โปรโมชั่น =================
+let promoList = [];          // [{id, ...โปร}]
+let timeOffset = 0;          // ผลต่างเวลาเครื่องลูกค้า vs เซิร์ฟเวอร์ (กันนาฬิกาเครื่องเพี้ยน)
+let shownNet = null;         // ยอดสุทธิที่ลูกค้าเห็นในตะกร้าล่าสุด (ใช้เช็คก่อนส่งว่าโปรเปลี่ยนระหว่างนั้นไหม)
+const nowTs = () => Date.now() + timeOffset;
+onValue(ref(db,'.info/serverTimeOffset'), s=>{ timeOffset = Number(s.val()) || 0; refreshPromos(); });
+onValue(ref(db,'promotions'), s=>{
+  promoList = Object.entries(s.val()||{}).map(([id,p])=>({id,...p}));
+  refreshPromos();
+});
+// ราคาของตะกร้าตอนนี้: ยอดก่อนลด / ส่วนลด (โปรที่ลดมากสุดโปรเดียว) / ยอดสุทธิ
+function pricing(){
+  const subtotal = cart.reduce((t,c)=>t+c.lineTotal*c.qty,0);
+  const best = bestPromo(promoList, subtotal, nowTs());
+  const discount = best ? best.discount : 0;
+  return { subtotal, discount, net: subtotal - discount, promo: best ? best.promo : null,
+           hint: best ? null : nearestHint(promoList, subtotal, nowTs()) };
+}
+function renderPromoBanner(){
+  const running = promoList.filter(p=>promoState(p, nowTs())==='running');
+  const box = document.getElementById('promoBanner');
+  box.innerHTML = running.slice(0,3).map(p=>{
+    const d = describePromo(p);
+    return `<div class="pb-card"><div class="pb-ico">🎉</div><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}</div></div></div>`;
+  }).join('') + (running.length>3 ? `<div class="pb-more">และอีก ${running.length-3} โปรโมชั่น</div>` : '');
+}
+function renderCartSummary(pr){
+  const box = document.getElementById('cartSummary');
+  let h = '';
+  if(cart.length && pr.discount>0){
+    h = `<div class="cs-row"><span>รวมก่อนลด</span><span>฿${pr.subtotal.toLocaleString('th-TH')}</span></div>
+         <div class="cs-row disc"><span>🎉 ${esc(pr.promo.name)}</span><span>−฿${pr.discount.toLocaleString('th-TH')}</span></div>`;
+  } else if(cart.length && pr.hint){
+    const hn = pr.hint;
+    h = `<div class="cs-hint">🎉 สั่งอีก ฿${hn.gap.toLocaleString('th-TH')} รับส่วนลด ฿${hn.discountAtMin.toLocaleString('th-TH')} จากโปร “${esc(hn.promo.name)}”</div>`;
+  }
+  box.innerHTML = h ? `<div class="cart-sum">${h}</div>` : '';
+}
+function refreshPromos(){            // เรียกเมื่อข้อมูลโปรเปลี่ยน และทุก 30 วินาที (โปรเริ่ม/หมดเวลาตามนาฬิกา)
+  renderPromoBanner();
+  updateCartBar();
+  if(document.getElementById('cartModal').classList.contains('open')) renderCartItems();
+}
+setInterval(refreshPromos, 30000);
 
 // Load categories from Firebase
 onValue(ref(db,'categories'), snap => {
@@ -636,9 +726,10 @@ document.getElementById('cartModal').addEventListener('click', e=>{
 
 function updateCartBar(){
   const count = cart.reduce((s,c)=>s+c.qty,0);
-  const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
+  const pr = pricing();
   document.getElementById('cartCount').textContent = count;
-  document.getElementById('cartTotal').textContent = total;
+  document.getElementById('cartTotal').textContent = pr.net;
+  document.getElementById('cartSubLbl').textContent = pr.discount>0 ? `ยอดสุทธิ (ลด ฿${pr.discount})` : 'ยอดรวม';
   document.getElementById('cartBar').classList.toggle('hidden', count===0);
 }
 
@@ -648,8 +739,11 @@ window.openCart = function(){
 };
 
 function renderCartItems(){
-  const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
-  document.getElementById('sheetTotal').textContent = total;
+  const pr = pricing();
+  shownNet = pr.net;
+  document.getElementById('sheetTotal').textContent = pr.net;
+  document.getElementById('sheetTotalLbl').textContent = pr.discount>0 ? 'ยอดสุทธิ' : 'ยอดรวม';
+  renderCartSummary(pr);
   if(!cart.length){
     document.getElementById('cartItems').innerHTML='<div class="empty-cart">ยังไม่มีรายการ</div>';
     return;
@@ -691,6 +785,12 @@ window.placeOrder = async function(){
     document.getElementById('tkErr').textContent = custName ? '' : 'กรุณาใส่ชื่อผู้รับก่อนสั่งครับ';
     if(!custName){ inp.focus(); return; }
   }
+  const pr = pricing();
+  if(shownNet !== null && pr.net !== shownNet){      // โปรเริ่ม/หมดเวลา/ถูกแก้ ระหว่างที่ลูกค้าเปิดตะกร้าอยู่ → ให้เห็นยอดใหม่ก่อนยืนยัน
+    renderCartItems(); updateCartBar();
+    alert(`โปรโมชั่นมีการเปลี่ยนแปลง ยอดสุทธิตอนนี้ ฿${pr.net}\nกรุณาตรวจสอบแล้วกดสั่งอาหารอีกครั้งครับ`);
+    return;
+  }
   const btn = document.querySelector('.place-btn');
   btn.textContent='กำลังส่ง...';btn.disabled=true;
   try{
@@ -703,16 +803,19 @@ window.placeOrder = async function(){
       if(c.qty>1) name += ` x${c.qty}`;
       return {name, price:c.lineTotal*c.qty};
     });
-    const total = cart.reduce((s,c)=>s+c.lineTotal*c.qty,0);
     const order = isTakeaway
-      ? { table:'0', type:'takeaway', customerName:custName, clientId, items, total, status:'รอดำเนินการ', createdAt: serverTimestamp() }
-      : { table:tableNo, items, total, status:'รอดำเนินการ', createdAt: serverTimestamp() };
+      ? { table:'0', type:'takeaway', customerName:custName, clientId, items, total:pr.net, status:'รอดำเนินการ', createdAt: serverTimestamp() }
+      : { table:tableNo, items, total:pr.net, status:'รอดำเนินการ', createdAt: serverTimestamp() };
+    if(pr.discount > 0){      // total = subtotal − discount (กฎของ Firebase ตรวจให้ตรงกับโปรจริง)
+      Object.assign(order, { subtotal:pr.subtotal, discount:pr.discount, promoId:pr.promo.id, promo:pr.promo.name, promoType:pr.promo.type, promoValue:pr.promo.value });
+    }
     await push(ref(db,'orders'), order);
     document.getElementById('cartModal').classList.remove('open');
     document.getElementById('successTable').textContent = isTakeaway ? `🥡 กลับบ้าน · ${custName}` : `โต๊ะ ${tableNo}`;
-    document.getElementById('successSub').innerHTML = isTakeaway
+    document.getElementById('successSub').innerHTML = (isTakeaway
       ? 'ครัวได้รับออเดอร์แล้ว<br>เมื่อพร้อมแล้วจะเรียกชื่อรับของนะครับ ☕'
-      : 'ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕';
+      : 'ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕')
+      + (pr.discount>0 ? `<br>🎉 ประหยัด ฿${pr.discount.toLocaleString('th-TH')} จากโปร “${esc(pr.promo.name)}”` : '');
     document.getElementById('successScreen').classList.add('show');
   }catch(e){alert('เกิดข้อผิดพลาด กรุณาลองใหม่ครับ\n'+e.message);}
   finally{btn.textContent='สั่งอาหาร →';btn.disabled=false;}

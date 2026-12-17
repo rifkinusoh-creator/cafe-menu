@@ -152,6 +152,12 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
     </section>
   </div>
 
+  <section class="card" id="promoCard" hidden>
+    <h2>🎉 โปรโมชั่นที่ถูกใช้ <span style="font-family:'Noto Sans Thai',sans-serif;font-size:.7rem;font-weight:400;color:var(--muted)">(จำนวนออเดอร์ · ส่วนลดรวม)</span></h2>
+    <div class="list" id="promos"></div>
+    <div class="note">ยอดขายรวมด้านบนเป็นยอดสุทธิหลังหักส่วนลดแล้ว ส่วนยอดของสินค้า/หมวดหมู่เป็นราคาก่อนหักส่วนลด</div>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <h2>ออเดอร์ทั้งหมด</h2>
@@ -244,7 +250,8 @@ function analyze(allOrders, menuObj, cats, rng){
     .sort((a,b)=>b.createdAt-a.createdAt);
 
   const prod = {}, catAgg = {};
-  let sales=0, paid=0, itemCount=0;
+  let sales=0, paid=0, itemCount=0, discount=0;
+  const promoAgg = {};
 
   list.forEach(o=>{
     const items = Array.isArray(o.items) ? o.items : [];
@@ -252,6 +259,13 @@ function analyze(allOrders, menuObj, cats, rng){
     o._total = total;
     sales += total;
     if(o.status==='ชำระแล้ว') paid += total;
+    const disc = Number(o.discount) || 0;                 // total = ยอดสุทธิหลังหักส่วนลดแล้ว
+    if(disc > 0){
+      discount += disc;
+      const k = o.promo || 'โปรโมชั่น';
+      const pa = promoAgg[k] || (promoAgg[k] = {name:k, count:0, discount:0, sales:0});
+      pa.count++; pa.discount += disc; pa.sales += total;
+    }
     items.forEach(it=>{
       const p = parseItem(it, menuNames);
       itemCount += p.qty;
@@ -302,7 +316,8 @@ function analyze(allOrders, menuObj, cats, rng){
 
   return {
     list, series, seriesKind, products:Object.values(prod), cats:Object.values(catAgg),
-    totals:{sales, paid, unpaid:sales-paid, orders:list.length, items:itemCount, avg:list.length?sales/list.length:0}
+    promos:Object.values(promoAgg),
+    totals:{sales, paid, unpaid:sales-paid, discount, orders:list.length, items:itemCount, avg:list.length?sales/list.length:0}
   };
 }
 
@@ -322,6 +337,7 @@ function render(){
   const tk = a.list.filter(o=>o.type==='takeaway');
   $('paidLine').innerHTML = t.orders
     ? `<span>💳 ชำระแล้ว <b>${money(t.paid)}</b></span><span>⏳ ค้างชำระ <b>${money(t.unpaid)}</b></span>`
+      + (t.discount>0 ? `<span>🎉 ส่วนลดรวม <b>${money(t.discount)}</b> (${a.promos.reduce((n,p)=>n+p.count,0)} ออเดอร์)</span>` : '')
       + (tk.length ? `<span>🥡 กลับบ้าน <b>${tk.length}</b> ออเดอร์ · <b>${money(tk.reduce((s,o)=>s+o._total,0))}</b></span>` : '')
     : '';
 
@@ -340,6 +356,7 @@ function render(){
 
   renderProducts(a);
   renderCats(a);
+  renderPromoCard(a);
   renderOrders(a);
 }
 
@@ -363,6 +380,13 @@ function renderProducts(a){
   const rows = sortRows(a.products);
   $('products').innerHTML = barRows(rows, sortBy, rows[0][sortBy], true);
 }
+function renderPromoCard(a){
+  const card = $('promoCard');
+  if(!a.promos.length){ card.hidden = true; return; }
+  card.hidden = false;
+  const rows = a.promos.map(p=>({name:p.name, qty:p.count, sales:p.discount, discount:p.discount})).sort((x,y)=>y.discount-x.discount);
+  $('promos').innerHTML = barRows(rows, 'discount', Math.max(...rows.map(r=>r.discount)), false);
+}
 function renderCats(a){
   if(!a.cats.length){ $('cats').innerHTML='<div class="empty">ไม่มีข้อมูล</div>'; return; }
   const rows = [...a.cats].sort((x,y)=>y.sales-x.sales || y.qty-x.qty);
@@ -378,7 +402,7 @@ function renderOrders(a){
     return `<div class="o-row">
       <div class="o-time">${d.getDate()}/${d.getMonth()+1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</div>
       <div class="o-table">${o.type==='takeaway' ? '🥡 '+esc(o.customerName||'-') : 'โต๊ะ '+esc(o.table)}</div>
-      <div class="o-items">${items.map(i=>`<div>${esc(i.name)}</div>`).join('')}</div>
+      <div class="o-items">${items.map(i=>`<div>${esc(i.name)}</div>`).join('')}${Number(o.discount)>0 ? `<div style="color:#7c3aed;font-size:.74rem">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : ''}</div>
       <div class="o-total">${money(o._total)}</div>
       <span class="st ${STATUS_CLS[o.status]||'w'}">${esc(o.status||'รอดำเนินการ')}</span>
     </div>`;
@@ -402,11 +426,11 @@ const stamp = () => { const r=getRange(); return `${toInput(r.from)}_${toInput(a
 
 window.exportOrders = function(){
   if(!current || !current.list.length){ alert('ไม่มีออเดอร์ในช่วงนี้ครับ'); return; }
-  const rows = [['วันที่','เวลา','โต๊ะ','รายการ','ยอดรวม','สถานะ'].map(cell)];
+  const rows = [['วันที่','เวลา','โต๊ะ','รายการ','ยอดรวม','สถานะ','ส่วนลด','โปรโมชั่น'].map(cell)];
   current.list.forEach(o=>{
     const d = new Date(o.createdAt);
     const items = (Array.isArray(o.items)?o.items:[]).map(i=>i.name).join(' | ');
-    rows.push([cell(toInput(d)), cell(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`), cell(o.type==='takeaway' ? 'กลับบ้าน: '+(o.customerName||'-') : o.table), cell(items), o._total, cell(o.status)]);
+    rows.push([cell(toInput(d)), cell(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`), cell(o.type==='takeaway' ? 'กลับบ้าน: '+(o.customerName||'-') : o.table), cell(items), o._total, cell(o.status), Number(o.discount)||0, cell(o.promo||'')]);
   });
   download(`orders_${stamp()}.csv`, rows);
 };

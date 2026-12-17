@@ -56,6 +56,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 .c-head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px 9px;border-bottom:1px solid var(--border);}
 .c-table{font-size:.98rem;font-weight:700;}
+.k-disc{font-size:.72rem;color:#7c3aed;padding:3px 0 0;}
 .tk-tag{display:inline-block;background:var(--text);color:#fff;font-size:.6rem;font-weight:700;padding:1px 9px;border-radius:20px;margin-left:7px;vertical-align:middle;}
 .c-time{font-size:.68rem;color:var(--muted);margin-top:2px;}
 .badge-s{font-size:.65rem;font-weight:600;padding:3px 10px;border-radius:20px;}
@@ -130,7 +131,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff } from './staff-auth.js';
-import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { playOrderSound, mountSoundButton, watchCalls } from './alerts.js';
+import { getDatabase, ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -195,6 +197,7 @@ function renderOrders(){
     const cls = statusCls[o.status]||'w';
     const time = o.createdAt ? new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}) : '';
     const items = Array.isArray(o.items) ? o.items : [];
+    const discHtml = Number(o.discount)>0 ? `<div class="k-disc">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : '';
     const itemsHtml = items.map(it=>`
       <div class="item-row">
         <span class="item-dot">●</span>
@@ -219,7 +222,7 @@ function renderOrders(){
         <div><div class="c-table">${o.type==='takeaway' ? `🥡 ${esc(o.customerName||'-')}<span class="tk-tag">กลับบ้าน</span>` : `🪑 โต๊ะ ${esc(o.table)}`}</div><div class="c-time">⏰ ${time}</div></div>
         <div class="badge-s ${cls}">${esc(o.status)}</div>
       </div>
-      <div class="c-items">${itemsHtml}</div>
+      <div class="c-items">${itemsHtml}${discHtml}</div>
       <div class="c-foot">
         <div class="c-total">฿${esc(o.total)}</div>
         <div class="c-btns">${btns}</div>
@@ -245,20 +248,14 @@ function showToast(msg){
   setTimeout(()=>t.classList.remove('show'),2500);
 }
 
+mountSoundButton();
+watchCalls(db,{ref,onValue,remove});
+
 function showNewAlert(){
   const a=document.getElementById('newAlert');
   a.classList.add('show');
   setTimeout(()=>a.classList.remove('show'),3000);
-  try{
-    const ctx=new AudioContext();
-    const o=ctx.createOscillator(),g=ctx.createGain();
-    o.connect(g);g.connect(ctx.destination);
-    o.frequency.setValueAtTime(880,ctx.currentTime);
-    o.frequency.setValueAtTime(660,ctx.currentTime+.1);
-    g.gain.setValueAtTime(.3,ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);
-    o.start();o.stop(ctx.currentTime+.4);
-  }catch(e){}
+  playOrderSound();
 }
 </script>
 </body>
