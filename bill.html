@@ -154,7 +154,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
-import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js';
+import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=3';
 import { getDatabase, ref, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
