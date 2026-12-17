@@ -171,8 +171,15 @@ export function mountSoundButton(){
   const sn=document.createElement('span'); sn.style.cssText='font:500 .72rem "Noto Sans Thai",sans-serif;color:#555;';
   const paintSpeech=()=>{ const v=thaiVoice(); sn.textContent='🗣️ เสียงพูด: '+(speechState || (v?'พบเสียงไทย ('+v.name+') — แตะปุ่มเสียงเพื่อทดสอบ':'ยังไม่พบเสียงไทยในเครื่อง')); sn.style.color=/ไม่|ยัง/.test(sn.textContent)?'#b45309':'#166534'; };
   window.addEventListener('laecha-speech',paintSpeech); window.addEventListener('laecha-voices',paintSpeech); paintSpeech(); setTimeout(paintSpeech,1500);
-  bar.appendChild(wn); bar.appendChild(sn); bar.appendChild(vsel); bar.appendChild(rsel); bar.appendChild(b); initWakeLock(wn);
-  const paint=()=>{ b.textContent = soundOn() ? '🔔 เสียง: เปิด (แตะเพื่อทดสอบ)' : '🔕 เสียง: ปิด'; };
+  // แถวบน: ปุ่มเสียง + ตัวเลือก / แถวล่าง: สถานะตัวเล็กๆ ในบรรทัดเดียว (ไม่ให้กินพื้นที่หัวหน้าจอบนมือถือ)
+  bar.style.flexDirection='column'; bar.style.alignItems='stretch'; bar.style.gap='6px';
+  const row=document.createElement('div'); row.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;';
+  row.appendChild(vsel); row.appendChild(rsel); row.appendChild(b);
+  const notes=document.createElement('div'); notes.style.cssText='display:flex;justify-content:flex-end;flex-wrap:wrap;gap:2px 12px;line-height:1.4;';
+  wn.style.fontSize='.68rem'; sn.style.fontSize='.68rem';
+  notes.appendChild(wn); notes.appendChild(sn);
+  bar.appendChild(row); bar.appendChild(notes); initWakeLock(wn);
+  const paint=()=>{ b.textContent = soundOn() ? '🔔 เสียง: เปิด · แตะทดสอบ' : '🔕 เสียง: ปิด'; };
   b.onclick=()=>{ unlockAudio(); primeSpeech(); if(soundOn() && b.dataset.tested==='1'){ setSoundOn(false); b.dataset.tested=''; } else { setSoundOn(true); b.dataset.tested='1'; playOrderSound();  } paint(); };
   paint();
   const hdr=document.querySelector('.hdr');

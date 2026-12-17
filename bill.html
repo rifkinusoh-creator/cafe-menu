@@ -21,10 +21,11 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .sel-card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:22px;}
 .sel-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;}
 .sel-sub{font-size:.78rem;color:var(--muted);margin-bottom:18px;}
-.tbl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
+.tbl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px;}
+@media(max-width:520px){.tbl-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .tbl-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 8px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s;}
 .tbl-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;}
-.tbl-btn{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.tbl-btn{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;white-space:nowrap;}
 .tbl-st{font-size:.64rem;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap;}
 .st-free{background:#e8e6dc;color:#5f5a4e;}
 .st-wait{background:#fde8cf;color:#9a4a00;}
@@ -164,7 +165,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { promoState, isManual, allocateManual, headline } from './promo.js?v=3';
-import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=7';
+import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=8';
 import { watchOrders } from './orders-live.js?v=1';
 import { getDatabase, ref, onValue, update, get, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
