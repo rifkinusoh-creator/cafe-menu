@@ -165,7 +165,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { promoState, isManual, allocateManual, headline } from './promo.js?v=3';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=3';
-import { getDatabase, ref, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { watchOrders } from './orders-live.js?v=1';
+import { getDatabase, ref, onValue, update, get, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -270,7 +271,7 @@ mountSoundButton();
 watchCalls(db,{ref,onValue,remove});
 let firstOrders=true, prevCount=0;
 // load orders from Firebase
-onValue(ref(db,'orders'), snap=>{ allOrders = snap.val()||{}; const c=Object.keys(allOrders).length; if(!firstOrders && c>prevCount) playOrderSound(); firstOrders=false; prevCount=c; renderTableButtons(); renderTakeawayList(); });
+watchOrders({ref,query,orderByChild,startAt,equalTo,onValue}, db, data=>{ allOrders = data; const c=Object.keys(allOrders).length; if(!firstOrders && c>prevCount) playOrderSound(); firstOrders=false; prevCount=c; renderTableButtons(); renderTakeawayList(); }, {days:1});
 
 // ออเดอร์กลับบ้านที่ยังไม่ชำระ: แสดงเป็นรายการ แตะแล้วเปิดบิลของออเดอร์นั้นใบเดียว
 function renderTakeawayList(){

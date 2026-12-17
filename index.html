@@ -296,7 +296,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { promoState, bestPromo, nearestHint, describePromo, isManual } from './promo.js?v=3';
 
 const firebaseConfig = {
@@ -390,8 +390,8 @@ let tableOrders = [];
 const statusCls = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
 const statusLabel = {'รอดำเนินการ':'⏳ รอดำเนินการ','กำลังทำ':'🔥 กำลังทำ','เสร็จแล้ว':'✅ เสร็จแล้ว','ชำระแล้ว':'💳 ชำระแล้ว'};
 
-const historyQuery = tableNo ? query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo)))
-                   : isTakeaway ? query(ref(db,'orders'), orderByChild('clientId'), equalTo(clientId)) : null;
+const historyQuery = tableNo ? query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo)), limitToLast(60))
+                   : isTakeaway ? query(ref(db,'orders'), orderByChild('clientId'), equalTo(clientId), limitToLast(60)) : null;
 if(historyQuery){
   onValue(historyQuery, snap=>{
     const all = snap.val()||{};

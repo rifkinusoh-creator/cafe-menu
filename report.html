@@ -173,7 +173,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff } from './staff-auth.js';
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { watchOrdersRange } from './orders-live.js?v=1';
+import { getDatabase, ref, onValue, query, orderByChild, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -459,7 +460,17 @@ $('dTo').addEventListener('change', render);
 $('dFrom').value = $('dTo').value = toInput(new Date());
 
 // ---------- live data ----------
-onValue(ref(db,'orders'), s=>{ orders = Object.entries(s.val()||{}).map(([id,v])=>({id,...v})); render(); });
+let offOrders = null;
+function loadOrders(){
+  const {from,to} = getRange();
+  offOrders && offOrders();
+  offOrders = watchOrdersRange({ref,query,orderByChild,startAt,endAt,onValue}, db, from.getTime(), to.getTime(),
+    data=>{ orders = Object.entries(data).map(([id,v])=>({id,...v})); render(); });
+}
+loadOrders();
+$('ranges').addEventListener('click', loadOrders);
+$('dFrom').addEventListener('change', loadOrders);
+$('dTo').addEventListener('change', loadOrders);
 onValue(ref(db,'menu'), s=>{ menu = s.val()||{}; render(); });
 onValue(ref(db,'categories'), s=>{ categories = s.val()||{}; render(); });
 </script>

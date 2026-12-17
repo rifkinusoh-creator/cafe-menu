@@ -132,7 +132,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff } from './staff-auth.js';
 import { playOrderSound, mountSoundButton, watchCalls } from './alerts.js?v=3';
-import { getDatabase, ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { watchOrders } from './orders-live.js?v=1';
+import { getDatabase, ref, onValue, update, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -158,8 +159,7 @@ function isToday(ts){
   return d.getFullYear()===n.getFullYear() && d.getMonth()===n.getMonth() && d.getDate()===n.getDate();
 }
 
-onValue(ref(db,'orders'), snap => {
-  const data = snap.val() || {};
+watchOrders({ref,query,orderByChild,startAt,equalTo,onValue}, db, data => {
   const prev = allOrders.length;
   allOrders = Object.entries(data)
     .map(([id,v])=>({id,...v}))
@@ -170,7 +170,7 @@ onValue(ref(db,'orders'), snap => {
   renderOrders();
   if(!isFirst && allOrders.length > prev) showNewAlert();
   isFirst = false;
-});
+}, {days:0, unpaid:false});
 
 function updateStats(){
   document.getElementById('sw').textContent = allOrders.filter(o=>o.status==='รอดำเนินการ').length;
