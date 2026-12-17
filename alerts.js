@@ -110,6 +110,7 @@ function chime(){
 }
 // ---- ไฟล์เสียงของร้าน (sounds/*.mp3) — ถ้าโหลดไม่ได้ จะใช้เสียงพูดของเครื่อง/เสียงติ๊งแทนอัตโนมัติ ----
 const VOICE_FILES = {order:'new-order.mp3', bill:'call-bill.mp3', table:'table.mp3'};
+for(let i=1;i<=10;i++) VOICE_FILES['n'+i] = 'table-'+i+'.mp3';   // เลขโต๊ะ 1-10 (โต๊ะอื่นใช้เสียงไทยของเครื่องอ่านเลข)
 const vbuf = {};                       // key -> AudioBuffer | false (โหลดไม่ได้)
 const vload = {};
 let vout = null, seqId = 0;
@@ -184,10 +185,17 @@ export function playOrderSound(){
 export function playCallSound(table){
   if(!soundOn()) return;
   const t = String(table||'').replace(/[^0-9]/g,'');
-  const withNum = t && thaiVoice();     // มีเสียงไทยในเครื่องจึงพูดเลขโต๊ะได้ ไม่งั้นพูดแค่ "เช็คบิลด้วยค่ะ"
-  const steps = withNum ? [{k:'table'},{num:t},{k:'bill'}] : [{k:'bill'}];
-  playVoiceSeq(steps, 2, ()=>speakOrBeep((t?`โต๊ะ ${thaiNum(t)} `:'')+'เช็คบิลด้วยค่ะ', 2, ()=>play(()=>{ for(let i=0;i<4;i++){ tone(1568,i*.7,.3,.9,'triangle'); tone(1175,i*.7+.32,.3,.9,'triangle'); } })));
+  const fb = ()=>speakOrBeep((t?`โต๊ะ ${thaiNum(t)} `:'')+'เช็คบิลด้วยค่ะ', 2, ()=>play(()=>{ for(let i=0;i<4;i++){ tone(1568,i*.7,.3,.9,'triangle'); tone(1175,i*.7+.32,.3,.9,'triangle'); } }));
+  (async()=>{
+    const nk = 'n'+Number(t);
+    let steps;
+    if(t && VOICE_FILES[nk] && await loadVoice(nk)) steps = [{k:'table'},{k:nk},{k:'bill'}];      // เลขจากไฟล์เสียงของร้าน
+    else if(t && thaiVoice())                       steps = [{k:'table'},{num:t},{k:'bill'}];     // เลขจากเสียงไทยของเครื่อง
+    else                                            steps = [{k:'bill'}];                          // พูดแค่ "เช็คบิลด้วยค่ะ"
+    playVoiceSeq(steps, 2, fb);
+  })();
 }
+
 
 // ปุ่มเปิดเสียง/ทดสอบ (มุมล่างซ้าย)
 // กันหน้าจอดับ (Screen Wake Lock) — เพื่อให้ออเดอร์และเสียงแจ้งเตือนทำงานต่อเนื่อง
