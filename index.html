@@ -209,6 +209,39 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 .call-btn{display:block;width:100%;margin:0 0 14px;border:1.5px solid #111;background:#111;color:#f6f4ee;border-radius:14px;padding:12px 16px;font:600 .9rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
 .call-btn[hidden]{display:none;}
+/* วิธีใช้ + โปรโมชั่น (ร่างใหม่) */
+.howto{margin:14px 18px 0;background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:13px 14px;}
+.howto[hidden]{display:none;}
+.ht-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
+.ht-t{font-weight:700;font-size:.88rem;}
+.ht-link{background:none;border:none;padding:4px 0;font:600 .78rem 'Noto Sans Thai',sans-serif;color:var(--text);text-decoration:underline;cursor:pointer;}
+.ht-steps{display:flex;gap:8px;align-items:flex-start;}
+.ht-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.78rem;line-height:1.45;}
+.ht-n{width:26px;height:26px;border-radius:50%;background:var(--text);color:#fff;font:700 .8rem 'Prompt',sans-serif;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pb-head{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0 0;}
+.pb-ttl{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;}
+.pb-cnt{font-size:.78rem;color:#6b675d;}
+.pb-card.manual{background:var(--white);color:var(--text);border:1.5px dashed var(--text);}
+.pb-card.manual .pb-h{background:var(--text);color:#fff;}
+.pb-card.manual .pb-d{opacity:1;color:#4a4a4a;}
+.pb-tag{display:inline-block;margin-top:6px;background:var(--brand-light);border-radius:8px;padding:3px 9px;font-size:.72rem;font-weight:600;}
+.oh-due{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 12px;font-size:.8rem;color:#6b675d;}
+.oh-due b{font:700 1.2rem 'Prompt',sans-serif;color:var(--text);}
+.oh-promo{background:var(--bg);border-radius:12px;padding:11px 13px;margin-top:12px;font-size:.78rem;line-height:1.55;color:#4a4a4a;}
+.oh-promo b{display:block;color:var(--text);font-size:.8rem;margin-bottom:3px;}
+.oh-foot{position:sticky;bottom:0;background:var(--white);padding:12px 0 2px;margin-top:12px;}
+.oh-foot .call-btn{margin:0 0 8px;}
+.call-help{font-size:.75rem;line-height:1.5;color:#6b675d;text-align:center;}
+.hw-sec{margin-top:20px;}
+.hw-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:11px;}
+.hw-step{display:flex;gap:11px;align-items:flex-start;margin-bottom:12px;}
+.hw-step b{display:block;font-size:.88rem;font-weight:600;line-height:1.45;}
+.hw-step span{display:block;font-size:.78rem;color:#4a4a4a;line-height:1.5;margin-top:1px;}
+.hw-list{list-style:none;padding:0;margin:0 0 12px;font-size:.82rem;line-height:1.55;}
+.hw-list li{display:flex;gap:9px;margin-bottom:8px;}
+.hw-list li::before{content:'•';font-weight:700;}
+.hw-ok{display:block;width:100%;margin-top:18px;border:none;background:var(--text);color:#fff;border-radius:14px;padding:14px;font:600 .95rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+
 .call-btn:disabled{background:#e8e6dc;color:#5f5a4e;border-color:#c9c5b6;box-shadow:none;}
 </style>
 </head>
@@ -232,17 +265,55 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   </div>
 </div>
 
+<!-- HOW-TO MODAL -->
+<div class="modal-overlay" id="howModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="oh-title">วิธีใช้งาน</div>
+    <div class="hw-sec" style="margin-top:14px">
+      <div class="hw-h">สั่งอาหาร 4 ขั้นตอน</div>
+      <div class="hw-step"><div class="ht-n">1</div><div><b>เลือกเมนู แล้วกดปุ่ม +</b><span>เมนูที่มีตัวเลือก จะให้เลือกก่อนเพิ่มลงตะกร้า และใส่หมายเหตุได้</span></div></div>
+      <div class="hw-step"><div class="ht-n">2</div><div><b>กด “ดูออเดอร์และสั่งอาหาร” ตรวจรายการและยอด</b><span>ถ้ามีโปรลดอัตโนมัติ จะเห็นส่วนลดตรงนี้</span></div></div>
+      <div class="hw-step"><div class="ht-n">3</div><div><b>กด “สั่งอาหาร”</b><span>ส่งแล้วแก้ไขเองไม่ได้ ถ้าจะเปลี่ยน แจ้งพนักงาน</span></div></div>
+      <div class="hw-step"><div class="ht-n">4</div><div><b>ดูสถานะที่ “ออเดอร์ของฉัน”</b><span>รอดำเนินการ → กำลังทำ → เสร็จแล้ว</span></div></div>
+    </div>
+    <div class="hw-sec" id="howCall">
+      <div class="hw-h">ปุ่ม “เรียกพนักงานเก็บเงิน”</div>
+      <ul class="hw-list">
+        <li><div><b style="font-weight:600">อยู่ที่ไหน:</b> เปิด “ออเดอร์ของฉัน” แล้วดูใต้รายการออเดอร์</div></li>
+        <li><div><b style="font-weight:600">กดเมื่อไหร่:</b> เมื่อทานเสร็จและพร้อมจ่ายเงิน</div></li>
+        <li><div><b style="font-weight:600">แล้วจะเกิดอะไร:</b> พนักงานได้ยินเสียงเตือนและเห็นเลขโต๊ะ แล้วมาที่โต๊ะคุณ</div></li>
+        <li><div><b style="font-weight:600">กดครั้งเดียวพอ:</b> ปุ่มจะเปลี่ยนเป็น “เรียกแล้ว” รอสักครู่</div></li>
+      </ul>
+    </div>
+    <button class="hw-ok" onclick="closeHowTo()">เข้าใจแล้ว</button>
+  </div>
+</div>
+
 <!-- ORDER HISTORY MODAL -->
 <div class="modal-overlay" id="ohModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
     <div class="oh-title">ออเดอร์ของฉัน</div>
     <div class="oh-sub" id="ohSub"></div>
-    <button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
+    <div class="oh-due" id="ohDue" hidden><span>ยอดค้างชำระ (ยังไม่รวมส่วนลดจากพนักงาน)</span><b id="ohDueAmt">฿0</b></div>
     <div id="ohBody"><div class="oh-loading">⏳ กำลังโหลด...</div></div>
+    <div class="oh-promo" id="ohPromo" hidden></div>
+    <div class="oh-foot" id="ohFoot" hidden>
+      <button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
+      <div class="call-help" id="callHelp" hidden>กดเมื่อพร้อมชำระเงิน พนักงานจะมาที่โต๊ะ กดครั้งเดียวพอ</div>
+    </div>
   </div>
 </div>
 
+<div class="howto" id="howtoCard" hidden>
+  <div class="ht-top"><div class="ht-t">สั่งอาหารยังไง?</div><button class="ht-link" onclick="openHowTo()">วิธีใช้ทั้งหมด</button></div>
+  <div class="ht-steps">
+    <div class="ht-st"><div class="ht-n">1</div><div>เลือกเมนู<br>แล้วกด +</div></div>
+    <div class="ht-st"><div class="ht-n">2</div><div>เปิดตะกร้า<br>กดสั่งอาหาร</div></div>
+    <div class="ht-st"><div class="ht-n">3</div><div>พร้อมจ่าย กด<br>เรียกพนักงาน</div></div>
+  </div>
+</div>
 <div class="promo-banner" id="promoBanner" aria-live="polite"></div>
 <div class="menu" id="menu"></div>
 
@@ -361,7 +432,7 @@ function chime(){
   }catch(e){}
 }
 if(tableNo){
-  const cb=document.getElementById('callBtn'); cb.hidden=false;
+  const cb=document.getElementById('callBtn'); cb.hidden=false; document.getElementById('ohFoot').hidden=false; document.getElementById('callHelp').hidden=false;
   onValue(ref(db,'calls/'+tableNo), snap=>{
     const on=snap.exists();
     cb.disabled=on; cb.textContent=on?'✓ เรียกแล้ว รอสักครู่นะครับ':'🔔 เรียกพนักงานเก็บเงิน';
@@ -413,16 +484,34 @@ if(historyQuery){
   });
 }
 
+window.openHowTo = function(){ document.getElementById('howModal').classList.add('open'); };
+window.closeHowTo = function(){ document.getElementById('howModal').classList.remove('open'); };
+document.getElementById('howModal').addEventListener('click',e=>{ if(e.target.id==='howModal') closeHowTo(); });
+if(tableNo){ document.getElementById('howtoCard').hidden=false; } else { document.getElementById('howCall').hidden=true; }
+
 window.openOrderHistory = function(){
   renderOrderHistory();
   document.getElementById('ohModal').classList.add('open');
 };
 
+function renderOhExtras(){
+  const due = document.getElementById('ohDue'), pm = document.getElementById('ohPromo');
+  if(tableNo && tableOrders.length){
+    document.getElementById('ohDueAmt').textContent = '฿' + tableOrders.reduce((t,o)=>t+(Number(o.total)||0),0).toLocaleString('th-TH');
+    due.hidden = false;
+  } else due.hidden = true;
+  const man = tableNo ? promoList.filter(p=>isManual(p) && promoState(p, nowTs())==='running') : [];
+  if(man.length){
+    pm.innerHTML = '<b>โปรโมชั่นที่ใช้ได้</b>' + man.map(p=>`${esc(p.name)} — แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล`).join('<br>');
+    pm.hidden = false;
+  } else pm.hidden = true;
+}
 function renderOrderHistory(){
   const sub = document.getElementById('ohSub');
   const body = document.getElementById('ohBody');
   sub.textContent = tableNo ? `โต๊ะ ${tableNo} · ${tableOrders.length} ออเดอร์` : isTakeaway ? `สั่งกลับบ้าน · ${tableOrders.length} ออเดอร์` : '';
 
+  renderOhExtras();
   if(!tableOrders.length){
     body.innerHTML='<div class="oh-empty">📋 ยังไม่มีออเดอร์</div>';
     return;
@@ -476,12 +565,14 @@ function pricing(){
            hint: best ? null : nearestHint(promoList, subtotal, nowTs()) };
 }
 function renderPromoBanner(){
-  const running = promoList.filter(p=>!isManual(p) && promoState(p, nowTs())==='running');
+  const run = promoList.filter(p=>promoState(p, nowTs())==='running' && (!isManual(p) || tableNo));   // โปรพนักงานกด: เฉพาะลูกค้านั่งโต๊ะ
+  run.sort((a,b)=>(isManual(a)?1:0)-(isManual(b)?1:0));      // ลดอัตโนมัติก่อน ตามด้วยพนักงานกดให้
   const box = document.getElementById('promoBanner');
-  box.innerHTML = running.slice(0,3).map(p=>{
-    const d = describePromo(p);
-    return `<div class="pb-card"><div class="pb-ico">🎉</div><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}</div></div></div>`;
-  }).join('') + (running.length>3 ? `<div class="pb-more">และอีก ${running.length-3} โปรโมชั่น</div>` : '');
+  if(!run.length){ box.innerHTML=''; return; }
+  box.innerHTML = `<div class="pb-head"><div class="pb-ttl">โปรโมชั่นวันนี้</div><div class="pb-cnt">${run.length} รายการ</div></div>` + run.slice(0,4).map(p=>{
+    const d = describePromo(p), m = isManual(p);
+    return `<div class="pb-card${m?' manual':''}"><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}${m?(d.details?' · ':'')+'แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล':''}</div>${m?'<span class="pb-tag">พนักงานกดให้ ไม่ลดในตะกร้า</span>':''}</div></div>`;
+  }).join('') + (run.length>4 ? `<div class="pb-more">และอีก ${run.length-4} โปรโมชั่น</div>` : '');
 }
 function renderCartSummary(pr){
   const box = document.getElementById('cartSummary');
