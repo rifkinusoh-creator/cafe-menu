@@ -15,7 +15,7 @@ export function unlockAudio(){
 }
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>unlockAudio(),{passive:true}));
 
-document.addEventListener('pointerdown',()=>{ try{ if(synth && !synth.speaking){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; synth.speak(u); } }catch(e){} },{once:true,passive:true});
+['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{ primeSpeech(); },{once:true,passive:true}));
 
 function tone(freq, start, dur, vol, type){
   const o=ctx.createOscillator(), g=ctx.createGain();
@@ -64,21 +64,36 @@ function thaiNum(n){
 }
 const RKEY='laecha.rate';
 function speechRate(){ try{ const r=parseFloat(localStorage.getItem(RKEY)); if(r>=0.4 && r<=1.2) return r; }catch(e){} return 0.65; }
-let speakTimer = null;
+let speakTimer = null, speechState = '';
+function setSpeechState(t){ speechState=t; try{ window.dispatchEvent(new Event('laecha-speech')); }catch(e){} }
+// iOS ต้องมี "การแตะ" ก่อนถึงจะยอมพูด — เตรียมไว้ตอนแตะครั้งแรก (เสียงเบา 0 ไม่ได้ยิน)
+export function primeSpeech(){
+  try{
+    if(!synth) return;
+    const u=new SpeechSynthesisUtterance('ค่ะ'); const v=thaiVoice();
+    u.volume=0; u.lang=(v&&v.lang)||'th-TH'; if(v) u.voice=v;
+    synth.speak(u);
+  }catch(e){}
+}
 function speak(text, times){
-  const v=thaiVoice(); if(!v) return false;
+  if(!synth){ setSpeechState('เครื่องนี้ไม่รองรับเสียงพูด'); return false; }
+  const v=thaiVoice();
   try{
     synth.cancel(); clearTimeout(speakTimer);
-    let i=0;
+    let i=0, started=false;
     const once=()=>{
       const u=new SpeechSynthesisUtterance(text);
-      u.voice=v; u.lang=v.lang||'th-TH'; u.volume=1; u.rate=speechRate(); u.pitch=1;
-      u.onend=()=>{ if(++i<times) speakTimer=setTimeout(once,1200); };   // เว้นจังหวะระหว่างรอบให้ฟังชัด
-      u.onerror=()=>{};
+      if(v) u.voice=v;                       // ถ้าไม่พบเสียงไทยในรายการ ก็ยังลองพูดด้วย lang th-TH ให้เครื่องเลือกเอง
+      u.lang=(v&&v.lang)||'th-TH'; u.volume=1; u.rate=speechRate(); u.pitch=1;
+      u.onstart=()=>{ started=true; setSpeechState('พูดได้ ✓'+(v?' ('+v.name+')':'')); };
+      u.onend=()=>{ if(++i<times) speakTimer=setTimeout(once,1200); };   // เว้นจังหวะระหว่างรอบ
+      u.onerror=e=>{ setSpeechState('พูดไม่สำเร็จ: '+((e&&e.error)||'ไม่ทราบสาเหตุ')); };
+      try{ synth.resume(); }catch(e){}
       synth.speak(u);
+      if(i===0) setTimeout(()=>{ if(!started) setSpeechState(v ? 'เครื่องไม่เริ่มพูด — ลองแตะปุ่มเสียงอีกครั้ง' : 'ไม่พบเสียงไทยในเครื่อง — ติดตั้งเสียงไทยในตั้งค่า'); }, 2500);
     };
-    once();
-    return true;
+    setTimeout(once,150);                    // เว้นหลัง cancel() เพราะ iOS บางรุ่นทิ้งเสียงที่สั่งทันที
+    return !!v;                              // ไม่พบเสียงไทย → ให้เสียงติ๊งเตือนแทนด้วย
   }catch(e){ return false; }
 }
 function speakOrBeep(text, times, beeps){
@@ -150,12 +165,15 @@ export function mountSoundButton(){
   rsel.setAttribute('aria-label','ความเร็วเสียงพูด');
   rsel.innerHTML='<option value="0.5">🐢 ช้ามาก</option><option value="0.65">🐢 ช้า</option><option value="0.8">▶️ ปานกลาง</option><option value="0.95">⏩ เร็ว</option>';
   rsel.value=String(speechRate()); if(rsel.value!==String(speechRate())) rsel.value='0.65';
-  rsel.onchange=()=>{ try{ localStorage.setItem(RKEY, rsel.value); }catch(e){} unlockAudio(); speak('ทดสอบเสียง มีออเดอร์ เข้าค่ะ',1); };
-  vsel.onchange=()=>{ try{ localStorage.setItem(VKEY, vsel.value); }catch(e){} unlockAudio(); speak('ทดสอบเสียง มีออเดอร์ เข้าค่ะ',1); };
+  rsel.onchange=()=>{ primeSpeech(); try{ localStorage.setItem(RKEY, rsel.value); }catch(e){} unlockAudio(); speak('ทดสอบเสียง มีออเดอร์ เข้าค่ะ',1); };
+  vsel.onchange=()=>{ primeSpeech(); try{ localStorage.setItem(VKEY, vsel.value); }catch(e){} unlockAudio(); speak('ทดสอบเสียง มีออเดอร์ เข้าค่ะ',1); };
   window.addEventListener('laecha-voices',fillVoices); fillVoices(); setTimeout(fillVoices,1500);
-  bar.appendChild(wn); bar.appendChild(vsel); bar.appendChild(rsel); bar.appendChild(b); initWakeLock(wn);
+  const sn=document.createElement('span'); sn.style.cssText='font:500 .72rem "Noto Sans Thai",sans-serif;color:#555;';
+  const paintSpeech=()=>{ const v=thaiVoice(); sn.textContent='🗣️ เสียงพูด: '+(speechState || (v?'พบเสียงไทย ('+v.name+') — แตะปุ่มเสียงเพื่อทดสอบ':'ยังไม่พบเสียงไทยในเครื่อง')); sn.style.color=/ไม่|ยัง/.test(sn.textContent)?'#b45309':'#166534'; };
+  window.addEventListener('laecha-speech',paintSpeech); window.addEventListener('laecha-voices',paintSpeech); paintSpeech(); setTimeout(paintSpeech,1500);
+  bar.appendChild(wn); bar.appendChild(sn); bar.appendChild(vsel); bar.appendChild(rsel); bar.appendChild(b); initWakeLock(wn);
   const paint=()=>{ b.textContent = soundOn() ? '🔔 เสียง: เปิด (แตะเพื่อทดสอบ)' : '🔕 เสียง: ปิด'; };
-  b.onclick=()=>{ unlockAudio(); if(soundOn() && b.dataset.tested==='1'){ setSoundOn(false); b.dataset.tested=''; } else { setSoundOn(true); b.dataset.tested='1'; playOrderSound(); setTimeout(()=>{ if(!hasThaiVoice()) alert('เครื่องนี้ไม่มีเสียงพูดภาษาไทย จึงใช้เสียงติ๊งแทน\n(ติดตั้งเสียงไทยได้ในตั้งค่าเครื่อง > การช่วยการเข้าถึง/ข้อความเป็นเสียงพูด)'); },1500); } paint(); };
+  b.onclick=()=>{ unlockAudio(); primeSpeech(); if(soundOn() && b.dataset.tested==='1'){ setSoundOn(false); b.dataset.tested=''; } else { setSoundOn(true); b.dataset.tested='1'; playOrderSound();  } paint(); };
   paint();
   const hdr=document.querySelector('.hdr');
   if(hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar,hdr.nextSibling); else document.body.prepend(bar);
