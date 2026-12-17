@@ -108,14 +108,85 @@ function chime(){
   const bell=(f,st)=>{ tone(f,st,.8,.9,'sine'); tone(f*2,st,.5,.25,'sine'); };
   bell(988,0); bell(784,.45);
 }
+// ---- ไฟล์เสียงของร้าน (sounds/*.mp3) — ถ้าโหลดไม่ได้ จะใช้เสียงพูดของเครื่อง/เสียงติ๊งแทนอัตโนมัติ ----
+const VOICE_FILES = {order:'new-order.mp3', bill:'call-bill.mp3', table:'table.mp3'};
+const vbuf = {};                       // key -> AudioBuffer | false (โหลดไม่ได้)
+const vload = {};
+let vout = null, seqId = 0;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function loadVoice(k){
+  if(vload[k]) return vload[k];
+  vload[k] = (async()=>{
+    try{
+      const url = new URL('./sounds/'+VOICE_FILES[k], import.meta.url).href + '?v=1';
+      const r = await fetch(url, {cache:'force-cache'}); if(!r.ok) throw new Error('http '+r.status);
+      const ab = await r.arrayBuffer();
+      ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+      vbuf[k] = await ctx.decodeAudioData(ab);
+    }catch(e){ vbuf[k] = false; }
+    if(vbuf.order && vbuf.bill) setSpeechState('ใช้ไฟล์เสียงของร้าน ✓');
+    return vbuf[k];
+  })();
+  return vload[k];
+}
+function preloadVoices(){ try{ Object.keys(VOICE_FILES).forEach(loadVoice); }catch(e){} }
+preloadVoices();
+function voiceOut(){                    // ขยายเสียง ~1.5 เท่า + ลิมิตเตอร์กันแตก
+  if(!vout){
+    const g=ctx.createGain(); g.gain.value=1.5;
+    const c=ctx.createDynamicsCompressor(); c.threshold.value=-8; c.knee.value=0; c.ratio.value=20; c.attack.value=.002; c.release.value=.1;
+    g.connect(c); c.connect(ctx.destination); vout=g;
+  }
+  return vout;
+}
+function playBuf(buf){
+  return new Promise(res=>{
+    try{ const s=ctx.createBufferSource(); s.buffer=buf; s.connect(voiceOut()); s.onended=()=>res(); s.start(); setTimeout(res, buf.duration*1000+400); }
+    catch(e){ res(); }
+  });
+}
+function speakNumber(n){                // เลขโต๊ะพูดด้วยเสียงไทยของเครื่อง (ถ้ามี)
+  return new Promise(res=>{
+    const v = thaiVoice(); if(!synth || !v) return res();
+    try{
+      const u=new SpeechSynthesisUtterance(thaiNum(n)); u.voice=v; u.lang=v.lang||'th-TH'; u.volume=1; u.rate=.85; u.pitch=1;
+      u.onend=()=>res(); u.onerror=()=>res();
+      synth.cancel(); synth.speak(u); setTimeout(res,3000);
+    }catch(e){ res(); }
+  });
+}
+// steps: [{k:'order'}] หรือ [{k:'table'},{num:3},{k:'bill'}] — เล่นตามลำดับ วน times รอบ; ไฟล์ไม่พร้อมให้ fallback()
+async function playVoiceSeq(steps, times, fallback){
+  const my = ++seqId;
+  try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+  unlockAudio();
+  const keys = [...new Set(steps.filter(x=>x.k).map(x=>x.k))];
+  const bufs = await Promise.all(keys.map(loadVoice));
+  if(my !== seqId) return;
+  if(!ctx || bufs.some(x=>!x)){ fallback(); return; }
+  try{ if(ctx.state==='suspended') await ctx.resume(); }catch(e){}
+  chime(); await sleep(1000);
+  for(let t=0;t<times;t++){
+    for(const st of steps){
+      if(my !== seqId) return;
+      if(st.k) await playBuf(vbuf[st.k]); else await speakNumber(st.num);
+      await sleep(60);
+    }
+    if(t < times-1) await sleep(1100);
+  }
+}
 // ออเดอร์ใหม่
 export function playOrderSound(){
-  speakOrBeep('มีออเดอร์ เข้าค่ะ', 2, ()=>play(()=>{ for(let i=0;i<3;i++){ tone(988,i*1.0,.22,.9); tone(1319,i*1.0+.24,.22,.9); tone(988,i*1.0+.48,.22,.9); tone(1319,i*1.0+.72,.22,.9); } }));
+  if(!soundOn()) return;
+  playVoiceSeq([{k:'order'}], 2, ()=>speakOrBeep('มีออเดอร์ เข้าค่ะ', 2, ()=>play(()=>{ for(let i=0;i<3;i++){ tone(988,i*1.0,.22,.9); tone(1319,i*1.0+.24,.22,.9); tone(988,i*1.0+.48,.22,.9); tone(1319,i*1.0+.72,.22,.9); } })));
 }
 // ลูกค้าเรียกเก็บเงิน (table = เลขโต๊ะ ถ้ามี จะพูดชื่อโต๊ะด้วย)
 export function playCallSound(table){
+  if(!soundOn()) return;
   const t = String(table||'').replace(/[^0-9]/g,'');
-  speakOrBeep((t?`โต๊ะ ${thaiNum(t)} `:'')+'เช็คบิลด้วยค่ะ', 2, ()=>play(()=>{ for(let i=0;i<4;i++){ tone(1568,i*.7,.3,.9,'triangle'); tone(1175,i*.7+.32,.3,.9,'triangle'); } }));
+  const withNum = t && thaiVoice();     // มีเสียงไทยในเครื่องจึงพูดเลขโต๊ะได้ ไม่งั้นพูดแค่ "เช็คบิลด้วยค่ะ"
+  const steps = withNum ? [{k:'table'},{num:t},{k:'bill'}] : [{k:'bill'}];
+  playVoiceSeq(steps, 2, ()=>speakOrBeep((t?`โต๊ะ ${thaiNum(t)} `:'')+'เช็คบิลด้วยค่ะ', 2, ()=>play(()=>{ for(let i=0;i<4;i++){ tone(1568,i*.7,.3,.9,'triangle'); tone(1175,i*.7+.32,.3,.9,'triangle'); } })));
 }
 
 // ปุ่มเปิดเสียง/ทดสอบ (มุมล่างซ้าย)
@@ -169,7 +240,7 @@ export function mountSoundButton(){
   vsel.onchange=()=>{ primeSpeech(); try{ localStorage.setItem(VKEY, vsel.value); }catch(e){} unlockAudio(); speak('ทดสอบเสียง มีออเดอร์ เข้าค่ะ',1); };
   window.addEventListener('laecha-voices',fillVoices); fillVoices(); setTimeout(fillVoices,1500);
   const sn=document.createElement('span'); sn.style.cssText='font:500 .72rem "Noto Sans Thai",sans-serif;color:#555;';
-  const paintSpeech=()=>{ const v=thaiVoice(); sn.textContent='🗣️ เสียงพูด: '+(speechState || (v?'พบเสียงไทย ('+v.name+') — แตะปุ่มเสียงเพื่อทดสอบ':'ยังไม่พบเสียงไทยในเครื่อง')); sn.style.color=/ไม่|ยัง/.test(sn.textContent)?'#b45309':'#166534'; };
+  const paintSpeech=()=>{ const v=thaiVoice(); sn.textContent='🗣️ เสียงพูด: '+(speechState || (vbuf.order && vbuf.bill ? 'ใช้ไฟล์เสียงของร้าน ✓' : v?'พบเสียงไทย ('+v.name+') — แตะปุ่มเสียงเพื่อทดสอบ':'ยังไม่พบเสียงไทยในเครื่อง')); sn.style.color=/ไม่|ยัง/.test(sn.textContent)?'#b45309':'#166534'; };
   window.addEventListener('laecha-speech',paintSpeech); window.addEventListener('laecha-voices',paintSpeech); paintSpeech(); setTimeout(paintSpeech,1500);
   // แถวบน: ปุ่มเสียง + ตัวเลือก / แถวล่าง: สถานะตัวเล็กๆ ในบรรทัดเดียว (ไม่ให้กินพื้นที่หัวหน้าจอบนมือถือ)
   bar.style.flexDirection='column'; bar.style.alignItems='stretch'; bar.style.gap='6px';
