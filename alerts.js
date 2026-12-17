@@ -75,10 +75,16 @@ export function playCallSound(table){
 // ปุ่มเปิดเสียง/ทดสอบ (มุมล่างซ้าย)
 export function mountSoundButton(){
   const b=document.createElement('button');
-  b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9000;border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:8px 14px;font:600 .78rem "Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);';
+  b.style.cssText='border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:6px 14px;font:600 .76rem "Noto Sans Thai",sans-serif;cursor:pointer;';
+  const st=document.createElement('style'); st.textContent='@media print{.sound-bar{display:none!important;}}'; document.head.appendChild(st);
+  const bar=document.createElement('div'); bar.className='sound-bar';
+  bar.style.cssText='display:flex;justify-content:flex-end;padding:8px 16px 0;';
+  bar.appendChild(b);
   const paint=()=>{ b.textContent = soundOn() ? '🔔 เสียง: เปิด (แตะเพื่อทดสอบ)' : '🔕 เสียง: ปิด'; };
   b.onclick=()=>{ unlockAudio(); if(soundOn() && b.dataset.tested==='1'){ setSoundOn(false); b.dataset.tested=''; } else { setSoundOn(true); b.dataset.tested='1'; playOrderSound(); setTimeout(()=>{ if(!hasThaiVoice()) alert('เครื่องนี้ไม่มีเสียงพูดภาษาไทย จึงใช้เสียงติ๊งแทน\n(ติดตั้งเสียงไทยได้ในตั้งค่าเครื่อง > การช่วยการเข้าถึง/ข้อความเป็นเสียงพูด)'); },1500); } paint(); };
-  paint(); document.body.appendChild(b);
+  paint();
+  const hdr=document.querySelector('.hdr');
+  if(hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar,hdr.nextSibling); else document.body.prepend(bar);
 }
 
 // แถบแจ้งเตือนเรียกพนักงานจาก calls/ — ใช้ร่วมกันทั้งหน้าครัวและหน้าเช็คบิล
