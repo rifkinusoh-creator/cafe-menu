@@ -88,30 +88,30 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 /* พิมพ์ใบเสร็จความร้อน 58 มม. (พื้นที่พิมพ์จริงประมาณ 48 มม.) */
 @page{size:58mm auto;margin:0;}
 @media print{
-  html,body{width:58mm;margin:0;background:#fff!important;color:#000!important;}
+  html,body{width:100%;margin:0;background:#fff!important;color:#000!important;}
   .hdr,.sel-wrap,.ps-row,.b-actions,.back-btn,.paid-screen{display:none!important;}
   .bill-wrap{padding:0!important;display:block!important;}
-  .bill-card{width:48mm;max-width:48mm;margin:0 auto;border:none!important;border-radius:0;overflow:visible;font-size:calc(11px*var(--ps,1.35));color:#000;}
+  .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,1.35));color:#000;}
   .bill-card *{color:#000!important;background:transparent!important;border-color:#000!important;}
-  .b-head{padding:4mm 0 2mm;}
-  .b-logo{width:34mm;max-width:100%;margin:0 auto 2mm;filter:grayscale(1) contrast(2);}
-  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1mm 0;font-size:calc(12px*var(--ps,1.35));}
-  .b-date{font-size:calc(10px*var(--ps,1.35));}
+  .b-head{padding:6.9vw 0 3.4vw;}
+  .b-logo{width:55vw;max-width:100%;margin:0 auto 3.4vw;filter:grayscale(1) contrast(2);}
+  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1.7vw 0;font-size:calc(4.8vw*var(--ps,1.35));}
+  .b-date{font-size:calc(4vw*var(--ps,1.35));}
   .b-orders,.b-summary{margin:0;padding-left:0;padding-right:0;}
-  .round{margin:2mm 0;}
-  .round-lbl{font-size:calc(9px*var(--ps,1.35));letter-spacing:0;margin-bottom:1mm;}
+  .round{margin:3.4vw 0;}
+  .round-lbl{font-size:calc(3.6vw*var(--ps,1.35));letter-spacing:0;margin-bottom:1.7vw;}
   .item-row{padding:1px 0;border-bottom:1px dotted #000;}
-  .item-name,.item-price{font-size:calc(11px*var(--ps,1.35));line-height:1.3;}
-  .b-disc{font-size:calc(10px*var(--ps,1.35));display:flex;justify-content:space-between;}
-  .sum-row{font-size:calc(11px*var(--ps,1.35));padding:1px 0;}
-  .sum-total{font-size:calc(14px*var(--ps,1.35));border-top:1px solid #000;margin-top:2mm;padding-top:2mm;}
-  .qr-section{margin:3mm 0 0;padding:0;border:none!important;break-inside:avoid;}
-  .qr-title{font-size:calc(9px*var(--ps,1.35));letter-spacing:0;margin-bottom:1mm;}
-  .qr-amount{font-size:calc(12px*var(--ps,1.35));margin-bottom:1mm;}
+  .item-name,.item-price{font-size:calc(4.4vw*var(--ps,1.35));line-height:1.3;}
+  .b-disc{font-size:calc(4vw*var(--ps,1.35));display:flex;justify-content:space-between;}
+  .sum-row{font-size:calc(4.4vw*var(--ps,1.35));padding:1px 0;}
+  .sum-total{font-size:calc(5.6vw*var(--ps,1.35));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
+  .qr-section{margin:5.2vw 0 0;padding:0;border:none!important;break-inside:avoid;}
+  .qr-title{font-size:calc(3.6vw*var(--ps,1.35));letter-spacing:0;margin-bottom:1.7vw;}
+  .qr-amount{font-size:calc(4.8vw*var(--ps,1.35));margin-bottom:1.7vw;}
   .qr-canvas{padding:0;border-radius:0;}
-  .qr-canvas img,.qr-canvas canvas{width:40mm!important;height:40mm!important;}
-  .qr-phone{font-size:calc(9px*var(--ps,1.35));}
-  .print-foot{display:block!important;text-align:center;font-size:calc(10px*var(--ps,1.35));margin:3mm 0 6mm;}
+  .qr-canvas img,.qr-canvas canvas{width:72vw!important;height:72vw!important;margin:0 auto;}
+  .qr-phone{font-size:calc(3.6vw*var(--ps,1.35));}
+  .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,1.35));margin:5.2vw 0 10.3vw;}
 }
 .print-foot{display:none;}
 .ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
