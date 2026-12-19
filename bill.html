@@ -410,6 +410,7 @@ window.openBill = async function(){
   <div class="b-actions bt-row">
     <button class="act-btn bt-btn" id="btBtn" onclick="btPrint()">🖨️ พิมพ์ผ่านแอป Bluetooth Print (iPhone)</button>
   </div>
+  <div class="bt-note"><label>ขนาด QR ในใบเสร็จ: <select id="btQrSel" onchange="setBtQr(this.value)"><option value="46">เล็ก</option><option value="100">กลาง</option><option value="150">ใหญ่</option><option value="220">ใหญ่มาก</option><option value="300">ใหญ่สุด</option></select></label></div>
   <div class="bt-note" id="btNote"></div>
   <div class="qr-section" id="qrSection">
     <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
@@ -425,7 +426,7 @@ window.openBill = async function(){
     <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลรายการอื่น</button>
   </div>`;
 
-  document.getElementById('billBody').innerHTML=html; applyPS();
+  document.getElementById('billBody').innerHTML=html; applyPS(); { const q=document.getElementById('btQrSel'); if(q) q.value=String(btQrSize()); }
 
   // generate PromptPay QR (แยกเป็นฟังก์ชัน และเรียกท้ายสุดแบบไม่รอ — QR โหลดช้า/ล้มเหลว ต้องไม่กระทบปุ่ม "ชำระแล้ว")
   const renderQR = async () => {
@@ -474,6 +475,8 @@ window.openBill = async function(){
 
 
 // ---- พิมพ์ผ่านแอป "Bluetooth Print" (iPhone): ส่งใบเสร็จเป็น JSON ผ่าน Firebase แล้วเปิดแอปด้วย bprint:// ----
+function btQrSize(){ let v=150; try{ v=parseInt(localStorage.getItem('laecha.btqr'))||150; }catch(e){} return v; }
+window.setBtQr=function(v){ try{ localStorage.setItem('laecha.btqr',String(v)); }catch(e){} const n=document.getElementById('btQrSel'); if(n) n.value=String(v); };
 function buildReceiptLines(){
   const orders = targetOrders();
   if(!orders.length) return null;
@@ -502,7 +505,7 @@ function buildReceiptLines(){
   if(promptPayNumber){
     try{
       L.push(T('ชำระเงินผ่าน PromptPay',{bold:1,align:1}));
-      L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:46,align:1});
+      L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:btQrSize(),align:1});
       L.push(T(money(grand),{bold:1,align:1,format:1}));
     }catch(e){}
   }
@@ -513,6 +516,7 @@ function buildReceiptLines(){
 }
 window.btPrint = async function(){
   const note=document.getElementById('btNote'), btn=document.getElementById('btBtn');
+  const qs=document.getElementById('btQrSel'); if(qs) setBtQr(qs.value);
   const lines = buildReceiptLines();
   if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
   if(btn) btn.disabled=true;
