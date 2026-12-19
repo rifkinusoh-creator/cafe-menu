@@ -139,15 +139,17 @@ export function allocateManual(p, orders){
   const min = Number(p.minSpend) || 0;
   if(!free.length) return {error:'ทุกออเดอร์มีส่วนลดอยู่แล้ว', skipped};
   if(base < min) return {error:`ยอดยังไม่ถึงขั้นต่ำ ฿${min}`, skipped};
-  let left = p.type === 'amount' ? Number(p.value) : 0;
+  // คิดส่วนลดจากยอดรวมทั้งบิลครั้งเดียว แล้วกระจายลงแต่ละออเดอร์ตามสัดส่วน (ผลรวมต้องเท่ากับส่วนลดรวมพอดี ไม่เพี้ยนจากการปัดเศษทีละออเดอร์)
+  const D = Math.min(calcDiscount(p, base), base);
+  const subs = free.map(o => Number(o.total) || 0);
+  const exact = subs.map(s => base > 0 ? s * D / base : 0);
+  const part = exact.map(Math.floor);
+  let rest = D - part.reduce((t,x)=>t+x, 0);
+  exact.map((x,i)=>[x-Math.floor(x), i]).sort((a,b)=>b[0]-a[0] || a[1]-b[1]).forEach(([,i])=>{
+    if(rest > 0 && part[i] < subs[i]){ part[i]++; rest--; }
+  });
   const items = [];
-  for(const o of free){
-    const sub = Number(o.total) || 0;
-    let d;
-    if(p.type === 'amount'){ d = Math.min(left, sub); left -= d; }
-    else d = calcDiscount(p, sub);
-    if(d > 0) items.push({id:o.id, subtotal:sub, discount:d});
-  }
+  free.forEach((o,i)=>{ if(part[i] > 0) items.push({id:o.id, subtotal:subs[i], discount:part[i]}); });
   const discount = items.reduce((t,i)=>t+i.discount, 0);
   if(!(discount > 0)) return {error:'ไม่มีส่วนลด', skipped};
   return {items, skipped, base, discount};
