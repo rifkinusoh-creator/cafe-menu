@@ -409,6 +409,9 @@ window.openBill = async function(){
   <div class="b-actions bt-row">
     <button class="act-btn bt-btn" id="btBtn" onclick="btPrint()">🖨️ พิมพ์ผ่านแอป Bluetooth Print (iPhone)</button>
   </div>
+  <div class="b-actions bt-row">
+    <button class="act-btn bt-btn" onclick="btPrint('img')">🖼️ พิมพ์แบบรูป · ราคาชิดขวา (ทดลอง)</button>
+  </div>
   <div class="bt-note"><label>ขนาด QR ในใบเสร็จ: <select id="btQrSel" onchange="setBtQr(this.value)"><option value="46">เล็ก</option><option value="100">กลาง</option><option value="150">ใหญ่</option><option value="220">ใหญ่มาก</option><option value="300">ใหญ่สุด</option></select></label></div>
   <div class="bt-note" id="btNote"></div>
   <div class="qr-section" id="qrSection">
@@ -416,7 +419,7 @@ window.openBill = async function(){
     <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
     <div id="qrBox"></div>
   </div>
-  <div class="print-foot">ขอบคุณที่ใช้บริการ<br>แวะมาใหม่น่ะคับ แลชา LAE CHA</div>
+  <div class="print-foot">ขอบคุณที่ใช้บริการ<br>แล้วแวะมาแลพวกเราใหม่น่ะคับ<br>ที่ แลชา LAE CHA</div>
   <div class="paid-screen" id="paidScreen">
     <div class="paid-icon">🎉</div>
     <div class="paid-h">ชำระเงินแล้ว</div>
@@ -528,14 +531,100 @@ function buildReceiptLines(){
     }catch(e){}
   }
   L.push(T('ขอบคุณที่ใช้บริการ',{bold:1,align:1}));
-  L.push(T('แวะมาใหม่น่ะคับ แลชา LAE CHA',{align:1}));
+  L.push(T('แล้วแวะมาแลพวกเราใหม่น่ะคับ',{align:1}));
+  L.push(T('ที่ แลชา LAE CHA',{align:1}));
   L.push(BLANK);L.push(BLANK);L.push(BLANK);
   return L;
 }
-window.btPrint = async function(){
+
+// ---- ใบเสร็จแบบรูป (ทดลอง): วาดเป็นภาพ 384 จุด ราคาชิดขวา แล้วส่งให้แอปพิมพ์เป็นภาพเดียว ----
+async function buildImageLines(){
+  const orders = targetOrders();
+  if(!orders.length) return null;
+  const W=384, PAD=8, F='"Noto Sans Thai","Sarabun",sans-serif';
+  try{ await Promise.all([document.fonts.load('400 22px "Noto Sans Thai"'),document.fonts.load('600 22px "Noto Sans Thai"')]); }catch(e){}
+  const money = n=>'฿'+Number(n).toLocaleString('en-US');
+  const big=document.createElement('canvas'); big.width=W; big.height=6000;
+  const c=big.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,W,big.height); c.fillStyle='#000'; c.textBaseline='top';
+  let y=8;
+  const font=(sz,b)=>{ c.font=(b?'600 ':'400 ')+sz+'px '+F; };
+  const center=(t,sz,b)=>{ font(sz,b); c.textAlign='center'; c.fillText(t,W/2,y); y+=Math.round(sz*1.45); };
+  const row=(l,r,sz,b)=>{
+    font(sz,b); const rw=r?c.measureText(r).width:0; const max=W-PAD*2-rw-(r?10:0);
+    // ตัดบรรทัดชื่อยาว (ภาษาไทยไม่มีเว้นวรรค ตัดตามตัวอักษร)
+    const parts=[]; let cur='';
+    for(const ch of Array.from(l)){ if(c.measureText(cur+ch).width>max && cur){ parts.push(cur); cur=ch; } else cur+=ch; }
+    parts.push(cur);
+    parts.forEach((p,i)=>{
+      c.textAlign='left'; c.fillText(p,PAD,y);
+      if(i===0 && r){ c.textAlign='right'; c.fillText(r,W-PAD,y); }
+      y+=Math.round(sz*1.45);
+    });
+  };
+  const line=(dbl)=>{ y+=4; c.fillRect(PAD,y,W-PAD*2,dbl?3:1); if(dbl){ c.fillRect(PAD,y+6,W-PAD*2,1); y+=4; } y+=10; };
+  // โลโก้
+  try{
+    const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src='logo-print.png'; });
+    const lw=190, lh=Math.round(img.height*lw/img.width); c.drawImage(img,(W-lw)/2,y,lw,lh); y+=lh+8;
+  }catch(e){ center('แลชา LAE CHA',30,true); }
+  center(selectedTakeaway ? 'สั่งกลับบ้าน' : 'โต๊ะ '+selectedTable,34,true);
+  if(selectedTakeaway) center((allOrders[selectedTakeaway]||{}).customerName||'-',22,false);
+  center(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),20,false);
+  line(false);
+  let grand=0,disc=0,sub=0;
+  orders.forEach((o,i)=>{
+    const total=Number(o.total)||0, d=Number(o.discount)||0; grand+=total; disc+=d; sub+=total+d;
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
+    if(i>0) y+=8;
+    row((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,'',20,true);
+    const grp=new Map();
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>{ const k=it.name+'\u0000'+it.price; const g=grp.get(k)||{name:it.name,price:Number(it.price)||0,n:0}; g.n++; grp.set(k,g); });
+    grp.forEach(g=>row(g.n>1?g.name+' ×'+g.n:g.name, money(g.price*g.n), 22,false));
+  });
+  line(false);
+  if(disc>0){
+    row('รวมก่อนลด',money(sub),22,false);
+    [...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].forEach(n=>row('โปร: '+n,'',18,false));
+    row('ส่วนลดรวม','−'+money(disc),22,false);
+  }
+  line(true);
+  row('ยอดรวม',money(grand),32,true);
+  line(true);
+  y+=6;
+  if(promptPayNumber && window.QRCode){
+    try{
+      center('สแกนจ่ายผ่าน PromptPay',22,true);
+      const box=document.createElement('div'); box.style.cssText='position:absolute;left:-9999px;top:0;';
+      document.body.appendChild(box);
+      new QRCode(box,{text:generatePromptPayPayload(promptPayNumber,grand),width:320,height:320,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      await new Promise(r=>setTimeout(r,60));
+      const src=box.querySelector('canvas')||box.querySelector('img');
+      const qs=320; c.imageSmoothingEnabled=false; c.drawImage(src,(W-qs)/2,y,qs,qs); y+=qs+6;
+      document.body.removeChild(box);
+      center('ยอดชำระ '+money(grand),24,true);
+    }catch(e){}
+  }
+  y+=6;
+  center('ขอบคุณที่ใช้บริการ',22,true);
+  center('แล้วแวะมาแลพวกเราใหม่น่ะคับ',20,false);
+  center('ที่ แลชา LAE CHA',20,false);
+  y+=10;
+  // ตัดความสูงและแปลงเป็นขาว-ดำล้วน
+  const out=document.createElement('canvas'); out.width=W; out.height=y;
+  const o=out.getContext('2d'); o.drawImage(big,0,0,W,y,0,0,W,y);
+  const im=o.getImageData(0,0,W,y), px=im.data;
+  for(let i=0;i<px.length;i+=4){ const v=(px[i]*0.3+px[i+1]*0.59+px[i+2]*0.11)<170?0:255; px[i]=px[i+1]=px[i+2]=v; px[i+3]=255; }
+  o.putImageData(im,0,0);
+  const url=out.toDataURL('image/png');
+  const T=t=>({type:0,content:t,bold:0,align:0,format:0});
+  return [{type:1,path:url,align:0},T(' '),T(' '),T(' ')];
+}
+
+window.btPrint = async function(mode){
   const note=document.getElementById('btNote'), btn=document.getElementById('btBtn');
   const qs=document.getElementById('btQrSel'); if(qs) setBtQr(qs.value);
-  const lines = buildReceiptLines();
+  let lines=null;
+  try{ lines = mode==='img' ? await buildImageLines() : buildReceiptLines(); }catch(e){ if(note) note.textContent='สร้างใบเสร็จไม่สำเร็จ: '+e.message; return; }
   if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
   if(btn) btn.disabled=true;
   if(note) note.textContent='กำลังเตรียมใบเสร็จ…';
