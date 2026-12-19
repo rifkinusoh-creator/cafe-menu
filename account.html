@@ -42,6 +42,14 @@ input:focus,select:focus{outline:none;border-color:var(--brand);}
 .kpi.main{background:var(--brand);border-color:var(--brand);}
 .kpi.main .kpi-l,.kpi.main .kpi-s{color:#cfcbbd;} .kpi.main .kpi-v{color:#fff;}
 .pos{color:var(--green);} .neg{color:var(--red);}
+.kpis.k3{grid-template-columns:repeat(3,1fr);}
+.person{display:flex;flex-direction:column;gap:6px;}
+.person h2{display:flex;justify-content:space-between;align-items:center;}
+.person .line2{display:flex;justify-content:space-between;font-size:.84rem;padding:6px 0;border-bottom:1px solid var(--border);}
+.person .line2:last-child{border:none;}
+.person .big{font-size:1.3rem;font-weight:700;}
+.tag{font-size:.7rem;font-weight:600;padding:2px 10px;border-radius:20px;}
+.tag.owe{background:var(--red-bg);color:var(--red);} .tag.get{background:var(--green-bg);color:var(--green);} .tag.even{background:var(--brand-light);color:var(--brand);}
 .paidline{display:flex;gap:14px;flex-wrap:wrap;margin:10px 2px 0;font-size:.78rem;color:var(--muted);}
 .paidline b{color:var(--text);}
 
@@ -117,6 +125,7 @@ td small{display:block;color:var(--muted);font-size:.7rem;}
 
 @media(max-width:720px){
   .kpis{grid-template-columns:1fr 1fr;}
+  .kpis.k3{grid-template-columns:1fr 1fr;} .kpis.k3 .main{grid-column:1/-1;}
   .two{grid-template-columns:1fr;}
   .form{grid-template-columns:1fr 1fr;}
   .be{grid-template-columns:1fr;}
@@ -140,6 +149,7 @@ td small{display:block;color:var(--muted);font-size:.7rem;}
     <div class="tabs" id="tabs">
       <button class="r-btn on" data-v="overview">ภาพรวมกำไร</button>
       <button class="r-btn" data-v="entries">รายจ่าย / รายรับอื่น</button>
+      <button class="r-btn" data-v="split">หารค่าใช้จ่าย</button>
       <button class="r-btn" data-v="costing">ต้นทุนเมนู</button>
     </div>
     <input type="month" id="month" aria-label="เลือกเดือน">
@@ -191,7 +201,8 @@ td small{display:block;color:var(--muted);font-size:.7rem;}
       <form class="form" id="eForm" autocomplete="off">
         <label>วันที่<input type="date" id="eDate"></label>
         <label>หมวด<select id="eCat"></select></label>
-        <label class="w2">จำนวนเงิน (บาท)<input type="number" id="eAmount" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+        <label id="ePayerWrap">ใครจ่าย<select id="ePayer"></select></label>
+        <label>จำนวนเงิน (บาท)<input type="number" id="eAmount" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
         <label class="wall">รายละเอียด<input type="text" id="eNote" maxlength="120" placeholder="เช่น ซื้อนมข้นจืด 1 ลัง, ค่าไฟเดือนพฤศจิกายน"></label>
         <div class="wall acts"><button class="btn" type="submit" id="eSave">บันทึก</button><button class="lnk" type="button" id="eCancel" hidden>ยกเลิกการแก้ไข</button></div>
       </form>
@@ -200,9 +211,36 @@ td small{display:block;color:var(--muted);font-size:.7rem;}
     <section class="card">
       <div class="card-head"><h2>รายการของเดือน</h2><button class="btn2" id="eCsv">⬇️ ดาวน์โหลด CSV</button></div>
       <div class="tscroll"><table>
-        <thead><tr><th>วันที่</th><th>รายละเอียด</th><th>หมวด</th><th class="n">จำนวนเงิน</th><th></th></tr></thead>
+        <thead><tr><th>วันที่</th><th>รายละเอียด</th><th>หมวด</th><th>คนจ่าย</th><th class="n">จำนวนเงิน</th><th></th></tr></thead>
         <tbody id="eList"></tbody>
       </table></div>
+    </section>
+  </div>
+
+  <!-- ========== หารค่าใช้จ่าย ========== -->
+  <div class="view" id="v-split" hidden>
+    <div class="banner" id="sWarn" hidden></div>
+    <div class="kpis k3">
+      <div class="kpi"><div class="kpi-l">รายจ่ายที่ต้องหาร</div><div class="kpi-v" id="sTotal">฿0</div><div class="kpi-s" id="sTotalSub"></div></div>
+      <div class="kpi"><div class="kpi-l">แต่ละคนต้องจ่าย (หาร 2)</div><div class="kpi-v" id="sShare">฿0</div><div class="kpi-s">ครึ่งหนึ่งของรายจ่ายเดือนนี้</div></div>
+      <div class="kpi main"><div class="kpi-l">สรุป</div><div class="kpi-v" id="sResult" style="font-size:1.1rem">–</div><div class="kpi-s" id="sResultSub"></div></div>
+    </div>
+    <div class="two" id="sPeople"></div>
+
+    <section class="card" id="sSettleCard" hidden>
+      <h2>บันทึกการโอนเคลียร์</h2>
+      <div class="form">
+        <label>วันที่<input type="date" id="sDate"></label>
+        <label class="w2">จำนวนเงินที่โอน (บาท)<input type="number" id="sAmount" min="0" step="0.01" inputmode="decimal"></label>
+        <div class="acts" style="align-self:end;margin:0"><button class="btn" type="button" id="sSave">บันทึกว่าโอนแล้ว</button></div>
+      </div>
+      <div class="note" id="sSettleNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>ประวัติการโอนเคลียร์เดือนนี้</h2>
+      <div id="sHistory"></div>
+      <div class="note">คิดแยกเป็นรายเดือน: รายจ่ายของเดือนนี้ หาร 2 แล้วเทียบกับที่แต่ละคนจ่ายจริงและที่โอนให้กันแล้ว รายรับอื่นๆ ไม่ถูกนำมาหาร</div>
     </section>
   </div>
 
@@ -279,6 +317,7 @@ const CATS = {
   in:['เดลิเวอรี','ออเดอร์/จัดเลี้ยง','รายรับอื่นๆ']
 };
 const FIXED = ['ค่าเช่า','ค่าแรง','ค่าน้ำ-ไฟ'];
+const PAYERS = ['ชุก','กี้'];   // คนที่ออกเงินค่าใช้จ่ายร้าน — รายจ่ายรวมหาร 2
 const TH_MF = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 
 const $ = id => document.getElementById(id);
@@ -350,7 +389,8 @@ function analyze(){
       else itemsNoRecipe += p.qty;
     });
   });
-  const ent = Object.entries(entries).map(([id,e])=>({id,...e})).filter(e=>e.date && e.date.startsWith(monthVal()));
+  const all = Object.entries(entries).map(([id,e])=>({id,...e})).filter(e=>e.date && e.date.startsWith(monthVal()));
+  const ent = all.filter(e=>e.type!=='settle'), settles = all.filter(e=>e.type==='settle');
   let otherIn = 0, out = 0; const cat = {};
   ent.forEach(e=>{
     const a = Number(e.amount)||0, d = parseInt(e.date.slice(8,10),10)-1;
@@ -358,7 +398,24 @@ function analyze(){
     else { out += a; if(D[d]) D[d].o += a; cat[e.cat] = (cat[e.cat]||0) + a; }
   });
   return {rng, sales, orderIn, otherIn, income:orderIn+otherIn, out, net:orderIn+otherIn-out, cogs, itemsNoRecipe,
-          unpaid, unpaidN, D, prod:Object.values(prod), cat, ent};
+          unpaid, unpaidN, D, prod:Object.values(prod), cat, ent, settles, split:splitOf(ent, settles)};
+}
+// หารรายจ่าย 2 คน: ยอดคงค้าง = จ่ายจริง + โอนให้อีกคนแล้ว − รับโอนมาแล้ว − ส่วนที่ต้องจ่าย
+// บวก = จ่ายเกิน (อีกคนต้องโอนคืน), ลบ = ต้องจ่ายเพิ่ม
+function splitOf(ent, settles){
+  const P = Object.fromEntries(PAYERS.map(n=>[n,{name:n, paid:0, sent:0, recv:0}]));
+  let total = 0, unassigned = 0, unassignedN = 0;
+  ent.forEach(e=>{
+    if(e.type==='in') return;
+    const a = Number(e.amount)||0;
+    if(P[e.payer]){ P[e.payer].paid += a; total += a; } else { unassigned += a; unassignedN++; }
+  });
+  settles.forEach(s=>{ const a = Number(s.amount)||0; if(P[s.from]) P[s.from].sent += a; if(P[s.to]) P[s.to].recv += a; });
+  const share = total / PAYERS.length;
+  PAYERS.forEach(n=>{ const p = P[n]; p.share = share; p.balance = r2(p.paid + p.sent - p.recv - share); });
+  const debtor = PAYERS.map(n=>P[n]).filter(p=>p.balance < -0.004).sort((a,b)=>a.balance-b.balance)[0] || null;
+  const creditor = debtor ? PAYERS.map(n=>P[n]).filter(p=>p!==debtor).sort((a,b)=>b.balance-a.balance)[0] : null;
+  return {P, total, share, unassigned, unassignedN, debtor, creditor, owe: debtor ? r2(-debtor.balance) : 0};
 }
 
 // ---------- render: overview ----------
@@ -375,7 +432,8 @@ function renderOverview(a){
   $('kCogsSub').textContent = a.orderIn ? `${Math.round(a.cogs/a.orderIn*100)}% ของยอดขายออเดอร์` : '';
   $('paidLine').innerHTML = `<span>🧾 ออเดอร์ที่ชำระแล้ว <b>${Object.keys(a.sales).length}</b> ใบ</span>`
     + (a.unpaidN ? `<span>⏳ ยังไม่ชำระ <b>${a.unpaidN}</b> ใบ · <b>${money(a.unpaid)}</b> (ยังไม่นับเป็นรายรับ)</span>` : '')
-    + (a.itemsNoRecipe ? `<span>⚠️ ขายไป <b>${a.itemsNoRecipe}</b> ชิ้นที่เมนูยังไม่มีสูตร ต้นทุนจึงยังไม่ครบ</span>` : '');
+    + (a.split.debtor ? `<span>👥 ${esc(a.split.debtor.name)} ต้องจ่ายเพิ่ม <b>${money2(a.split.owe)}</b> <button class="lnk" data-go="split">ดูรายละเอียด</button></span>` : '')
+    + (a.itemsNoRecipe ?`<span>⚠️ ขายไป <b>${a.itemsNoRecipe}</b> ชิ้นที่เมนูยังไม่มีสูตร ต้นทุนจึงยังไม่ครบ</span>` : '');
 
   const mx = Math.max(1, ...a.D.map(d=>Math.max(d.i,d.o)));
   $('days').innerHTML = a.D.map((d,k)=>`<div class="day" title="${k+1} ${TH_MF[m-1]}: รับ ${money(d.i)} · จ่าย ${money(d.o)}"><i class="a" style="height:${(d.i/mx*100).toFixed(1)}%"></i><i class="b" style="height:${(d.o/mx*100).toFixed(1)}%"></i></div>`).join('');
@@ -407,18 +465,56 @@ function setEType(t){
   const cur = $('eCat').value;
   $('eCat').innerHTML = CATS[t].map(c=>`<option>${esc(c)}</option>`).join('');
   if(CATS[t].includes(cur)) $('eCat').value = cur;
+  $('ePayerWrap').hidden = t!=='out';
 }
+let lastPayer = PAYERS[0];
+try{ const lp = localStorage.getItem('acc.lastPayer'); if(PAYERS.includes(lp)) lastPayer = lp; }catch(e){}
+$('ePayer').innerHTML = PAYERS.map(n=>`<option>${esc(n)}</option>`).join('');
+$('ePayer').value = lastPayer;
 function renderEntries(a){
   const L = [...a.ent].sort((x,y)=>y.date.localeCompare(x.date) || (y.createdAt||0)-(x.createdAt||0));
   $('eList').innerHTML = L.length ? L.map(e=>{
     const d = e.date.split('-');
-    return `<tr><td>${+d[2]}/${+d[1]}</td><td>${esc(e.note||'–')}</td><td>${esc(e.cat)}</td><td class="n ${e.type==='in'?'pos':'neg'}">${e.type==='in'?'+':'−'}${money2(e.amount).slice(1)}</td><td class="n"><button class="lnk" data-ee="${esc(e.id)}">แก้ไข</button><button class="lnk del" data-ex="${esc(e.id)}">ลบ</button></td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="empty">ยังไม่มีรายการในเดือนนี้</td></tr>';
+    const who = e.type==='in' ? '–' : (PAYERS.includes(e.payer) ? esc(e.payer) : '<span class="neg">ไม่ระบุ</span>');
+    return `<tr><td>${+d[2]}/${+d[1]}</td><td>${esc(e.note||'–')}</td><td>${esc(e.cat)}</td><td>${who}</td><td class="n ${e.type==='in'?'pos':'neg'}">${e.type==='in'?'+':'−'}${money2(e.amount).slice(1)}</td><td class="n"><button class="lnk" data-ee="${esc(e.id)}">แก้ไข</button><button class="lnk del" data-ex="${esc(e.id)}">ลบ</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">ยังไม่มีรายการในเดือนนี้</td></tr>';
+}
+function renderSplit(a){
+  const s = a.split, [A,B] = PAYERS;
+  $('sTotal').textContent = money2(s.total);
+  $('sTotalSub').textContent = `${A} ${money(s.P[A].paid)} · ${B} ${money(s.P[B].paid)}`;
+  $('sShare').textContent = money2(s.share);
+  if(!s.total && !a.settles.length){ $('sResult').textContent = 'ยังไม่มีรายจ่าย'; $('sResultSub').textContent = ''; }
+  else if(s.debtor){ $('sResult').textContent = `${s.debtor.name} ต้องจ่ายเพิ่ม ${money2(s.owe)}`; $('sResultSub').textContent = `โอนให้ ${s.creditor.name} แล้วจะจ่ายเท่ากันพอดี`; }
+  else { $('sResult').textContent = 'จ่ายเท่ากันแล้ว ✓'; $('sResultSub').textContent = 'ไม่มีใครต้องโอนเพิ่ม'; }
+  const w = $('sWarn');
+  w.hidden = !s.unassignedN;
+  w.textContent = s.unassignedN ? `มีรายจ่าย ${s.unassignedN} รายการ (${money2(s.unassigned)}) ที่ยังไม่ระบุว่าใครจ่าย จึงยังไม่ถูกนำมาหาร — กด "แก้ไข" ในแท็บรายจ่ายเพื่อเลือกคนจ่าย` : '';
+  $('sPeople').innerHTML = PAYERS.map(n=>{
+    const p = s.P[n], b = p.balance;
+    const tag = b < -0.004 ? `<span class="tag owe">ต้องจ่ายเพิ่ม</span>` : b > 0.004 ? `<span class="tag get">จ่ายเกิน</span>` : `<span class="tag even">ครบแล้ว</span>`;
+    return `<section class="card person"><h2>${esc(n)} ${tag}</h2>
+      <div class="line2"><span>ส่วนที่ต้องจ่าย (หาร 2)</span><b>${money2(p.share)}</b></div>
+      <div class="line2"><span>จ่ายค่าใช้จ่ายร้านไปแล้ว</span><b>${money2(p.paid)}</b></div>
+      ${p.sent ? `<div class="line2"><span>โอนเคลียร์ให้อีกคนแล้ว</span><b>+${money2(p.sent)}</b></div>` : ''}
+      ${p.recv ? `<div class="line2"><span>รับโอนเคลียร์มาแล้ว</span><b>−${money2(p.recv)}</b></div>` : ''}
+      <div class="line2"><span>${b < -0.004 ? 'ต้องจ่ายเพิ่ม' : b > 0.004 ? 'จ่ายเกิน (จะได้คืน)' : 'คงเหลือ'}</span><span class="big ${b < -0.004 ? 'neg' : b > 0.004 ? 'pos' : ''}">${money2(Math.abs(b))}</span></div>
+    </section>`;
+  }).join('');
+  $('sSettleCard').hidden = !s.debtor;
+  if(s.debtor){
+    if(!$('sSettleCard').contains(document.activeElement)) $('sAmount').value = s.owe;
+    $('sSettleNote').textContent = `${s.debtor.name} โอนให้ ${s.creditor.name} — ใส่ยอดน้อยกว่านี้ได้ถ้าโอนไม่ครบ`;
+  }
+  $('sHistory').innerHTML = a.settles.length ? [...a.settles].sort((x,y)=>y.date.localeCompare(x.date)).map(x=>{
+    const d = x.date.split('-');
+    return `<div class="row"><div class="r-main"><div class="r-name">${esc(x.from)} → ${esc(x.to)}</div><div class="r-sub">${+d[2]}/${+d[1]}</div></div><div class="r-num">${money2(x.amount)}</div><button class="lnk del" data-sx="${esc(x.id)}">ลบ</button></div>`;
+  }).join('') : '<div class="empty">ยังไม่มีการโอนเคลียร์</div>';
 }
 function resetEntry(){
-  eEdit = null; $('eAmount').value = ''; $('eNote').value = '';
+  eEdit = null; $('eAmount').value = ''; $('eNote').value = ''; $('ePayer').value = lastPayer;
   const today = toInput(new Date());
-  $('eDate').value = today.startsWith(monthVal()) ? today : monthVal()+'-01';
+  $('eDate').value = $('sDate').value = today.startsWith(monthVal()) ? today : monthVal()+'-01';
   $('eTitle').textContent = 'บันทึกรายการใหม่'; $('eSave').textContent = 'บันทึก'; $('eCancel').hidden = true;
 }
 
@@ -480,7 +576,7 @@ function renderBE(a){
 
 function render(){
   const a = analyze();
-  renderOverview(a); renderEntries(a); renderMenus(); renderIngs(); renderBE(a);
+  renderOverview(a); renderEntries(a); renderSplit(a); renderMenus(); renderIngs(); renderBE(a);
 }
 
 // ---------- events: tabs / month ----------
@@ -503,6 +599,7 @@ $('eForm').addEventListener('submit', async e=>{
   const date = $('eDate').value || toInput(new Date());
   const data = {type:eType, date, cat:$('eCat').value, amount:r2(amount), note:$('eNote').value.trim().slice(0,120),
                 createdAt: eEdit && entries[eEdit] ? entries[eEdit].createdAt : Date.now()};
+  if(eType==='out'){ data.payer = $('ePayer').value; lastPayer = data.payer; try{ localStorage.setItem('acc.lastPayer', lastPayer); }catch(e){} }
   $('eSave').disabled = true;
   const ok = await guard(eEdit ? set(ref(db,'accounting/entries/'+eEdit), data) : push(ref(db,'accounting/entries'), data));
   $('eSave').disabled = false;
@@ -521,19 +618,45 @@ $('eList').addEventListener('click', async e=>{
     return;
   }
   eEdit = id; setEType(en.type==='in'?'in':'out'); $('eCat').value = en.cat; $('eDate').value = en.date; $('eAmount').value = en.amount; $('eNote').value = en.note||'';
+  $('ePayer').value = PAYERS.includes(en.payer) ? en.payer : lastPayer;
   $('eTitle').textContent = 'แก้ไขรายการ'; $('eSave').textContent = 'บันทึกการแก้ไข'; $('eCancel').hidden = false;
   $('eForm').scrollIntoView({behavior:'smooth', block:'center'}); $('eAmount').focus();
 });
 $('eCsv').addEventListener('click', ()=>{
   const a = analyze();
   const cell = v => { let s=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
-  const rows = [['วันที่','ประเภท','หมวด','รายละเอียด','จำนวนเงิน'].map(cell).join(',')];
-  [...a.ent].sort((x,y)=>x.date.localeCompare(y.date)).forEach(e=>rows.push([cell(e.date), cell(e.type==='in'?'รายรับ':'รายจ่าย'), cell(e.cat), cell(e.note), Number(e.amount)||0].join(',')));
+  const rows = [['วันที่','ประเภท','หมวด','รายละเอียด','คนจ่าย','จำนวนเงิน'].map(cell).join(',')];
+  [...a.ent].sort((x,y)=>x.date.localeCompare(y.date)).forEach(e=>rows.push([cell(e.date), cell(e.type==='in'?'รายรับ':'รายจ่าย'), cell(e.cat), cell(e.note), cell(e.type==='in'?'':(e.payer||'ไม่ระบุ')), Number(e.amount)||0].join(',')));
+  [...a.settles].sort((x,y)=>x.date.localeCompare(y.date)).forEach(x=>rows.push([cell(x.date), cell('โอนเคลียร์'), cell(''), cell(`${x.from} → ${x.to}`), cell(x.from), Number(x.amount)||0].join(',')));
   rows.push(''); rows.push([cell('ยอดขายจากออเดอร์ (ชำระแล้ว)'), a.orderIn].join(','));
   rows.push([cell('รายรับรวม'), a.income].join(',')); rows.push([cell('รายจ่ายรวม'), a.out].join(',')); rows.push([cell('กำไรสุทธิ'), a.net].join(','));
+  rows.push(''); PAYERS.forEach(n=>{ const p=a.split.P[n]; rows.push([cell(`${n}: จ่ายไป / ส่วนที่ต้องจ่าย / คงค้าง`), r2(p.paid), r2(p.share), p.balance].join(',')); });
   const url = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'}));
   const l = document.createElement('a'); l.href = url; l.download = `account_${monthVal()}.csv`; document.body.appendChild(l); l.click(); l.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
+});
+
+// ---------- events: split / settle ----------
+$('sSave').addEventListener('click', async ()=>{
+  const s = analyze().split;
+  if(!s.debtor){ toast('ตอนนี้จ่ายเท่ากันแล้ว'); return; }
+  const amount = parseFloat($('sAmount').value);
+  if(!(amount>0)){ toast('ใส่จำนวนเงินที่โอน'); return; }
+  if(amount > s.owe + 0.004 && !confirm(`ยอดที่ใส่ (${money2(amount)}) มากกว่ายอดที่ต้องจ่ายเพิ่ม (${money2(s.owe)}) ยืนยันบันทึก?`)) return;
+  const date = $('sDate').value || toInput(new Date());
+  $('sSave').disabled = true;
+  const ok = await guard(push(ref(db,'accounting/entries'), {type:'settle', date, cat:'โอนเคลียร์', from:s.debtor.name, to:s.creditor.name, amount:r2(amount), note:'', createdAt:Date.now()}));
+  $('sSave').disabled = false;
+  if(!ok) return;
+  toast(`บันทึก ${s.debtor.name} โอนให้ ${s.creditor.name} ${money2(amount)} ✓`);
+  if(!date.startsWith(monthVal())){ $('month').value = date.slice(0,7); loadMonth(); }
+  render();
+});
+$('sHistory').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-sx]'); if(!b) return;
+  const x = entries[b.dataset.sx]; if(!x) return;
+  if(!confirm(`ลบการโอน ${x.from} → ${x.to} ${money2(x.amount)} ?`)) return;
+  if(await guard(remove(ref(db,'accounting/entries/'+b.dataset.sx)))) toast('ลบแล้ว');
 });
 
 // ---------- events: ingredients ----------
