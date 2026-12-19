@@ -482,11 +482,15 @@ function buildReceiptLines(){
   if(!orders.length) return null;
   const T = (content,o={})=>({type:0,content:String(content),bold:o.bold?1:0,align:o.align||0,format:o.format||0});
   const SEP = T('--------------------------------');
+  const DBL = T('================================');
+  const BLANK = T(' ');
   const money = n=>'฿'+Number(n).toLocaleString('en-US');
   const L = [];
   const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
-  L.push(T('แลชา LAE CHA',{bold:1,align:1,format:1}));
-  L.push(T(selectedTakeaway ? 'กลับบ้าน · '+tkName : 'โต๊ะ '+selectedTable,{bold:1,align:1,format:1}));
+  L.push({type:1,path:location.origin+location.pathname.replace(/[^/]*$/,'')+'logo-print.png',align:1});
+  L.push(BLANK);
+  L.push(T(selectedTakeaway ? 'สั่งกลับบ้าน' : 'โต๊ะ '+selectedTable,{bold:1,align:1,format:1}));
+  if(selectedTakeaway) L.push(T(tkName,{align:1}));
   L.push(T(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),{align:1}));
   L.push(SEP);
   let grand=0, disc=0, sub=0;
@@ -494,24 +498,35 @@ function buildReceiptLines(){
     const total=Number(o.total)||0, d=Number(o.discount)||0;
     grand+=total; disc+=d; sub+=total+d;
     const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
+    if(i>0) L.push(BLANK);
     L.push(T((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,{bold:1}));
-    (Array.isArray(o.items)?o.items:[]).forEach(it=>L.push(T(it.name+'  '+money(it.price))));
-    if(d>0) L.push(T((o.promo||'โปรโมชั่น')+'  -'+money(d)));
+    // รวมรายการซ้ำในรอบเดียวกัน เช่น ชาเขียว ×2
+    const grp = new Map();
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>{
+      const k = it.name+'\u0000'+it.price;
+      const g = grp.get(k) || {name:it.name,price:Number(it.price)||0,n:0};
+      g.n++; grp.set(k,g);
+    });
+    grp.forEach(g=>L.push(T(g.n>1 ? g.name+' ×'+g.n+'  '+money(g.price*g.n) : g.name+'  '+money(g.price))));
+    if(d>0){ L.push(T('โปร: '+(o.promo||'โปรโมชั่น'),{format:4})); L.push(T('ส่วนลด -'+money(d),{align:2})); }
   });
   L.push(SEP);
-  if(disc>0){ L.push(T('รวมก่อนลด  '+money(sub))); L.push(T('ส่วนลดรวม  -'+money(disc))); }
-  L.push(T('ยอดรวม  '+money(grand),{bold:1,format:1}));
-  L.push(T(' '));
+  if(disc>0){ L.push(T('รวมก่อนลด  '+money(sub),{align:2})); L.push(T('ส่วนลดรวม  -'+money(disc),{align:2})); }
+  L.push(DBL);
+  L.push(T('ยอดรวม '+money(grand),{bold:1,align:1,format:2}));
+  L.push(DBL);
+  L.push(BLANK);
   if(promptPayNumber){
     try{
-      L.push(T('ชำระเงินผ่าน PromptPay',{bold:1,align:1}));
+      L.push(T('สแกนจ่ายผ่าน PromptPay',{bold:1,align:1}));
       L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:btQrSize(),align:1});
-      L.push(T(money(grand),{bold:1,align:1,format:1}));
+      L.push(T('ยอดชำระ '+money(grand),{bold:1,align:1}));
+      L.push(BLANK);
     }catch(e){}
   }
-  L.push(T(' '));
-  L.push(T('ขอบคุณที่ใช้บริการ',{align:1}));
-  L.push(T(' '));L.push(T(' '));
+  L.push(T('ขอบคุณที่ใช้บริการ',{bold:1,align:1}));
+  L.push(T('แวะมาใหม่นะคะ',{align:1}));
+  L.push(BLANK);L.push(BLANK);L.push(BLANK);
   return L;
 }
 window.btPrint = async function(){
