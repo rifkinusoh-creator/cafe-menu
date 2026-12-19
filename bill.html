@@ -90,7 +90,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 @media print{
   *{break-inside:auto!important;page-break-inside:auto!important;break-before:auto!important;break-after:auto!important;}
   html,body{width:100%;height:auto!important;margin:0;background:#fff!important;color:#000!important;}
-  .hdr,.sel-wrap,.ps-row,.b-actions,.back-btn,.paid-screen{display:none!important;}
+  .hdr,.sel-wrap,.ps-row,.b-actions,.bt-note,.back-btn,.paid-screen{display:none!important;}
   .bill-wrap{padding:0!important;display:block!important;}
   .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,2.4));color:#000;}
   .bill-card *{color:#000!important;background:transparent!important;border-color:#000!important;}
@@ -116,6 +116,9 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,2.4));margin:5.2vw 0 10.3vw;}
 }
 .print-foot{display:none;}
+.bt-row{padding-top:0!important;}
+.bt-btn{background:#fff;border:1.5px solid var(--border)!important;color:#111;}
+.bt-note{padding:0 22px 12px;font-size:.72rem;color:var(--muted);text-align:center;}
 .ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
 .ps-row button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:6px 12px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;color:#111;}
 .ps-row button.on{background:#111;color:#fff;border-color:#111;}
@@ -172,7 +175,7 @@ import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { promoState, isManual, allocateManual, headline } from './promo.js?v=3';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=10';
 import { watchOrders } from './orders-live.js?v=1';
-import { getDatabase, ref, onValue, update, get, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAesuRNgMufCal21ejdMIEl6hMi60N2gZs",
@@ -404,6 +407,10 @@ window.openBill = async function(){
     <button class="act-btn btn-print" onclick="window.print()">🖨️ พิมพ์</button>
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
   </div>
+  <div class="b-actions bt-row">
+    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint()">🖨️ พิมพ์ผ่านแอป Bluetooth Print (iPhone)</button>
+  </div>
+  <div class="bt-note" id="btNote"></div>
   <div class="qr-section" id="qrSection">
     <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
     <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
@@ -458,11 +465,83 @@ window.openBill = async function(){
     for(const [id] of toUpdate){
       await update(ref(db,`orders/${id}`),{status:'ชำระแล้ว'});
     }
-    document.querySelector('.b-actions').style.display='none';
+    document.querySelectorAll('.b-actions').forEach(e=>e.style.display='none');
     document.getElementById('paidScreen').style.display='flex';
   };
 
   renderQR();
+};
+
+
+// ---- พิมพ์ผ่านแอป "Bluetooth Print" (iPhone): ส่งใบเสร็จเป็น JSON ผ่าน Firebase แล้วเปิดแอปด้วย bprint:// ----
+function buildReceiptLines(){
+  const orders = targetOrders();
+  if(!orders.length) return null;
+  const T = (content,o={})=>({type:0,content:String(content),bold:o.bold?1:0,align:o.align||0,format:o.format||0});
+  const SEP = T('--------------------------------');
+  const money = n=>'฿'+Number(n).toLocaleString('en-US');
+  const L = [];
+  const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
+  L.push(T('แลชา LAE CHA',{bold:1,align:1,format:1}));
+  L.push(T(selectedTakeaway ? 'กลับบ้าน · '+tkName : 'โต๊ะ '+selectedTable,{bold:1,align:1,format:1}));
+  L.push(T(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),{align:1}));
+  L.push(SEP);
+  let grand=0, disc=0, sub=0;
+  orders.forEach((o,i)=>{
+    const total=Number(o.total)||0, d=Number(o.discount)||0;
+    grand+=total; disc+=d; sub+=total+d;
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
+    L.push(T((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,{bold:1}));
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>L.push(T(it.name+'  '+money(it.price))));
+    if(d>0) L.push(T((o.promo||'โปรโมชั่น')+'  -'+money(d)));
+  });
+  L.push(SEP);
+  if(disc>0){ L.push(T('รวมก่อนลด  '+money(sub))); L.push(T('ส่วนลดรวม  -'+money(disc))); }
+  L.push(T('ยอดรวม  '+money(grand),{bold:1,format:1}));
+  L.push(T(' '));
+  if(promptPayNumber){
+    try{
+      L.push(T('ชำระเงินผ่าน PromptPay',{bold:1,align:1}));
+      L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:46,align:1});
+      L.push(T(money(grand),{bold:1,align:1,format:1}));
+    }catch(e){}
+  }
+  L.push(T(' '));
+  L.push(T('ขอบคุณที่ใช้บริการ',{align:1}));
+  L.push(T(' '));L.push(T(' '));
+  return L;
+}
+window.btPrint = async function(){
+  const note=document.getElementById('btNote'), btn=document.getElementById('btBtn');
+  const lines = buildReceiptLines();
+  if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
+  if(btn) btn.disabled=true;
+  if(note) note.textContent='กำลังเตรียมใบเสร็จ…';
+  try{
+    // เก็บกวาดใบเสร็จชั่วคราวที่ค้างเกิน 10 นาที
+    try{
+      const old = await get(ref(db,'receipts'));
+      if(old.exists()){
+        const cut = Date.now()-10*60*1000;
+        const del = {};
+        Object.keys(old.val()).forEach(k=>{ const t=parseInt(k.split('-')[0],36); if(!(t>cut)) del['receipts/'+k]=null; });
+        if(Object.keys(del).length) await update(ref(db),del);
+      }
+    }catch(e){}
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(36).padStart(2,'0')).join('');
+    const id = Date.now().toString(36)+'-'+rnd;
+    const data = {};
+    lines.forEach((l,i)=>{ data[String(i).padStart(3,'0')]=l; });
+    await set(ref(db,'receipts/'+id), data);
+    const url = firebaseConfig.databaseURL+'/receipts/'+id+'.json';
+    const link = 'bprint://'+url;
+    if(note) note.innerHTML='เปิดแอป Bluetooth Print… ถ้าไม่เปิดเอง <a href="'+link+'">แตะที่นี่</a>';
+    window.location.href = link;
+    setTimeout(()=>{ remove(ref(db,'receipts/'+id)).catch(()=>{}); }, 5*60*1000);
+  }catch(e){
+    if(note) note.textContent='ส่งใบเสร็จไม่สำเร็จ — ตรวจสอบว่าเพิ่มกฎ Firebase "receipts" แล้ว';
+  }
+  if(btn) setTimeout(()=>{ btn.disabled=false; },2500);
 };
 
 window.showSelector = function(){
