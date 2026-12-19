@@ -402,6 +402,7 @@ window.openBill = async function(){
   </div>
   <div class="b-actions">
     <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
+    ${/Android/i.test(navigator.userAgent) ? '<button class="act-btn bt-btn" onclick="rawbtPrint()">🤖 พิมพ์ผ่าน RawBT (Android)</button>' : ''}
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
   </div>
   <div class="bt-note" id="btNote"></div>
@@ -610,6 +611,38 @@ async function buildImageLines(){
   const T=t=>({type:0,content:t,bold:0,align:0,format:0});
   return [{type:1,path:url,align:0},T(' '),T(' '),T(' ')];
 }
+
+
+// ---- Android: ส่งใบเสร็จแบบภาพให้แอป RawBT (ESC/POS raster) ผ่าน intent ----
+async function imageToEscpos(url){
+  const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+  const W=img.width, H=img.height, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.drawImage(img,0,0);
+  const px=x.getImageData(0,0,W,H).data, bpr=Math.ceil(W/8), out=[0x1b,0x40];
+  for(let y0=0;y0<H;y0+=200){
+    const h=Math.min(200,H-y0);
+    out.push(0x1d,0x76,0x30,0,bpr&255,bpr>>8,h&255,h>>8);
+    for(let y=y0;y<y0+h;y++) for(let bx=0;bx<bpr;bx++){
+      let b=0; for(let k=0;k<8;k++){ const xx=bx*8+k; if(xx<W && px[(y*W+xx)*4]<128) b|=0x80>>k; }
+      out.push(b);
+    }
+  }
+  out.push(0x1b,0x64,4, 0x1d,0x56,0x42,0x00);
+  return out;
+}
+function bytesToB64(arr){ let s=''; for(let i=0;i<arr.length;i+=8192) s+=String.fromCharCode.apply(null,arr.slice(i,i+8192)); return btoa(s); }
+window.rawbtPrint = async function(){
+  const note=document.getElementById('btNote');
+  try{
+    if(note) note.textContent='กำลังเตรียมใบเสร็จ…';
+    const lines=await buildImageLines();
+    if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
+    const b64=bytesToB64(await imageToEscpos(lines[0].path));
+    const link='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+    if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
+    window.location.href=link;
+  }catch(e){ if(note) note.textContent='ส่งไป RawBT ไม่สำเร็จ: '+e.message; }
+};
 
 window.btPrint = async function(mode){
   mode = 'img';
