@@ -375,7 +375,6 @@ window.openBill = async function(){
     items.forEach(it=>{
       html+=`<div class="item-row"><span class="item-name">${esc(it.name)}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
     });
-    if(disc>0) html+=`<div class="b-disc"><span>🎉 ${esc(o.promo||'โปรโมชั่น')}</span><span>−฿${disc.toLocaleString()}</span></div>`;
     html+=`</div>`;
   });
   html+='</div>';
@@ -399,7 +398,7 @@ window.openBill = async function(){
   html+=spHtml;
   html+=`<div class="b-summary">
     <div class="sum-row">${selectedTakeaway ? `<span>สั่งกลับบ้าน</span><span>${esc(tkName)}</span>` : `<span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span>`}</div>
-    ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div><div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
+    ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
   <div class="ps-row">ขนาดตัวอักษรใบเสร็จ: <button data-ps="1.8" onclick="setPS(1.8)">เล็ก</button><button data-ps="2.4" onclick="setPS(2.4)">กลาง</button><button data-ps="3" onclick="setPS(3)">ใหญ่</button><button data-ps="3.6" onclick="setPS(3.6)">ใหญ่มาก</button></div>
@@ -417,7 +416,7 @@ window.openBill = async function(){
     <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
     <div id="qrBox"></div>
   </div>
-  <div class="print-foot">ขอบคุณที่ใช้บริการ · แลชา LAE CHA</div>
+  <div class="print-foot">ขอบคุณที่ใช้บริการ<br>แวะมาใหม่น่ะคับ แลชา LAE CHA</div>
   <div class="paid-screen" id="paidScreen">
     <div class="paid-icon">🎉</div>
     <div class="paid-h">ชำระเงินแล้ว</div>
@@ -508,10 +507,14 @@ function buildReceiptLines(){
       g.n++; grp.set(k,g);
     });
     grp.forEach(g=>L.push(T(g.n>1 ? g.name+' ×'+g.n+'  '+money(g.price*g.n) : g.name+'  '+money(g.price))));
-    if(d>0){ L.push(T('โปร: '+(o.promo||'โปรโมชั่น'),{format:4})); L.push(T('ส่วนลด -'+money(d),{align:2})); }
   });
   L.push(SEP);
-  if(disc>0){ L.push(T('รวมก่อนลด  '+money(sub),{align:2})); L.push(T('ส่วนลดรวม  -'+money(disc),{align:2})); }
+  if(disc>0){
+    const names=[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))];
+    L.push(T('รวมก่อนลด  '+money(sub),{align:2}));
+    names.forEach(n=>L.push(T('โปร: '+n,{format:4})));
+    L.push(T('ส่วนลดรวม  -'+money(disc),{align:2}));
+  }
   L.push(DBL);
   L.push(T('ยอดรวม '+money(grand),{bold:1,align:1,format:2}));
   L.push(DBL);
@@ -525,7 +528,7 @@ function buildReceiptLines(){
     }catch(e){}
   }
   L.push(T('ขอบคุณที่ใช้บริการ',{bold:1,align:1}));
-  L.push(T('แวะมาใหม่นะคะ',{align:1}));
+  L.push(T('แวะมาใหม่น่ะคับ แลชา LAE CHA',{align:1}));
   L.push(BLANK);L.push(BLANK);L.push(BLANK);
   return L;
 }
