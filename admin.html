@@ -297,6 +297,7 @@ select.form-input{cursor:pointer;}
     <a class="hub-card" href="kitchen.html"><span class="hub-ico">🍳</span><span><b>หน้าครัว</b><small>ดู/เปลี่ยนสถานะออเดอร์แบบเรียลไทม์</small></span></a>
     <a class="hub-card" href="bill.html"><span class="hub-ico">🧾</span><span><b>เช็คบิล</b><small>ออกบิล + QR PromptPay</small></span></a>
     <a class="hub-card" href="report.html"><span class="hub-ico">📊</span><span><b>รายงานยอดขาย</b><small>ยอดขาย จำนวน สินค้าขายดี</small></span></a>
+    <a class="hub-card" href="account.html"><span class="hub-ico">💰</span><span><b>บัญชีร้าน</b><small>รายจ่าย ต้นทุนเมนู กำไรสุทธิ</small></span></a>
     <a class="hub-card" href="index.html" target="_blank" rel="noopener"><span class="hub-ico">📱</span><span><b>หน้าลูกค้า</b><small>เปิดดูเมนูที่ลูกค้าเห็น (แท็บใหม่)</small></span></a>
   </div>
   <div class="jump">
@@ -1315,7 +1316,13 @@ document.getElementById('arcGo').addEventListener('click', async ()=>{
   go.disabled = true; note.textContent = 'กำลังลบ…';
   try{
     for(let i=0;i<rows.length;i+=300){
-      const upd = {}; rows.slice(i,i+300).forEach(o=>{ upd['orders/'+o.id] = null; });
+      // เก็บสำเนาย่อ (เวลา ยอด รายการ) ไว้ที่ accounting/sales ในคำสั่งเดียวกับการลบ
+      // หน้าบัญชีร้านจึงยังนับยอดขายของเดือนเก่าได้ — ถ้าบันทึกสำเนาไม่ได้ ออเดอร์จะไม่ถูกลบ
+      const upd = {}; rows.slice(i,i+300).forEach(o=>{
+        upd['orders/'+o.id] = null;
+        upd['accounting/sales/'+o.id] = { createdAt:o.createdAt, total:Number(o.total)||0,
+          items:itemsOf(o).map(it=>({name:String(it&&it.name||''), price:Number(it&&it.price)||0})) };
+      });
       await update(ref(db), upd);
     }
     arcRows = [];

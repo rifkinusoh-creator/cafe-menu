@@ -35,6 +35,7 @@ const PAGES = [
   {href:'kitchen.html', icon:'🍳', label:'หน้าครัว'},
   {href:'bill.html',    icon:'🧾', label:'เช็คบิล'},
   {href:'report.html',  icon:'📊', label:'รายงานยอดขาย'},
+  {href:'account.html', icon:'💰', label:'บัญชีร้าน'},
   {href:'index.html',   icon:'📱', label:'หน้าลูกค้า', blank:true}
 ];
 
