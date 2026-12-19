@@ -88,7 +88,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 /* พิมพ์ใบเสร็จความร้อน 58 มม. (พื้นที่พิมพ์จริงประมาณ 48 มม.) */
 @page{size:58mm auto;margin:0;}
 @media print{
-  html,body{width:100%;margin:0;background:#fff!important;color:#000!important;}
+  *{break-inside:auto!important;page-break-inside:auto!important;break-before:auto!important;break-after:auto!important;}
+  html,body{width:100%;height:auto!important;margin:0;background:#fff!important;color:#000!important;}
   .hdr,.sel-wrap,.ps-row,.b-actions,.back-btn,.paid-screen{display:none!important;}
   .bill-wrap{padding:0!important;display:block!important;}
   .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,2.4));color:#000;}
@@ -105,7 +106,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   .b-disc{font-size:calc(4vw*var(--ps,2.4));display:flex;justify-content:space-between;}
   .sum-row{font-size:calc(4.4vw*var(--ps,2.4));padding:1px 0;}
   .sum-total{font-size:calc(4.6vw*var(--ps,2.4));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
-  .qr-section{margin:5.2vw -5vw 0;padding:0;border:none!important;break-inside:avoid;}
+  .qr-section{margin:5.2vw -5vw 0;padding:0;border:none!important;}
   .qr-title{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
   .qr-amount{font-size:calc(4.8vw*var(--ps,2.4));margin-bottom:1.7vw;}
   .qr-canvas{padding:0;margin:0;border-radius:0;width:100vw;}
