@@ -116,7 +116,6 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,2.4));margin:5.2vw 0 10.3vw;}
 }
 .print-foot{display:none;}
-.bt-row{padding-top:0!important;}
 .bt-btn{background:#fff;border:1.5px solid var(--border)!important;color:#111;}
 .bt-note{padding:0 22px 12px;font-size:.72rem;color:var(--muted);text-align:center;}
 .ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
@@ -401,18 +400,10 @@ window.openBill = async function(){
     ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
-  <div class="ps-row">ขนาดตัวอักษรใบเสร็จ: <button data-ps="1.8" onclick="setPS(1.8)">เล็ก</button><button data-ps="2.4" onclick="setPS(2.4)">กลาง</button><button data-ps="3" onclick="setPS(3)">ใหญ่</button><button data-ps="3.6" onclick="setPS(3.6)">ใหญ่มาก</button></div>
   <div class="b-actions">
-    <button class="act-btn btn-print" onclick="window.print()">🖨️ พิมพ์</button>
+    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
   </div>
-  <div class="b-actions bt-row">
-    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint()">🖨️ พิมพ์ผ่านแอป Bluetooth Print (iPhone)</button>
-  </div>
-  <div class="b-actions bt-row">
-    <button class="act-btn bt-btn" onclick="btPrint('img')">🖼️ พิมพ์แบบรูป · ราคาชิดขวา (ทดลอง)</button>
-  </div>
-  <div class="bt-note"><label>ขนาด QR ในใบเสร็จ: <select id="btQrSel" onchange="setBtQr(this.value)"><option value="46">เล็ก</option><option value="100">กลาง</option><option value="150">ใหญ่</option><option value="220">ใหญ่มาก</option><option value="300">ใหญ่สุด</option></select></label></div>
   <div class="bt-note" id="btNote"></div>
   <div class="qr-section" id="qrSection">
     <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
@@ -621,6 +612,7 @@ async function buildImageLines(){
 }
 
 window.btPrint = async function(mode){
+  mode = 'img';
   const note=document.getElementById('btNote'), btn=document.getElementById('btBtn');
   const qs=document.getElementById('btQrSel'); if(qs) setBtQr(qs.value);
   let lines=null;
