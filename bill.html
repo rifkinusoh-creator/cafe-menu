@@ -89,31 +89,34 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 @page{size:58mm auto;margin:0;}
 @media print{
   html,body{width:58mm;margin:0;background:#fff!important;color:#000!important;}
-  .hdr,.sel-wrap,.b-actions,.back-btn,.paid-screen{display:none!important;}
+  .hdr,.sel-wrap,.ps-row,.b-actions,.back-btn,.paid-screen{display:none!important;}
   .bill-wrap{padding:0!important;display:block!important;}
-  .bill-card{width:48mm;max-width:48mm;margin:0 auto;border:none!important;border-radius:0;overflow:visible;font-size:11px;color:#000;}
+  .bill-card{width:48mm;max-width:48mm;margin:0 auto;border:none!important;border-radius:0;overflow:visible;font-size:calc(11px*var(--ps,1.35));color:#000;}
   .bill-card *{color:#000!important;background:transparent!important;border-color:#000!important;}
   .b-head{padding:4mm 0 2mm;}
   .b-logo{width:34mm;max-width:100%;margin:0 auto 2mm;filter:grayscale(1) contrast(2);}
-  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1mm 0;font-size:12px;}
-  .b-date{font-size:10px;}
+  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1mm 0;font-size:calc(12px*var(--ps,1.35));}
+  .b-date{font-size:calc(10px*var(--ps,1.35));}
   .b-orders,.b-summary{margin:0;padding-left:0;padding-right:0;}
   .round{margin:2mm 0;}
-  .round-lbl{font-size:9px;letter-spacing:0;margin-bottom:1mm;}
+  .round-lbl{font-size:calc(9px*var(--ps,1.35));letter-spacing:0;margin-bottom:1mm;}
   .item-row{padding:1px 0;border-bottom:1px dotted #000;}
-  .item-name,.item-price{font-size:11px;line-height:1.3;}
-  .b-disc{font-size:10px;display:flex;justify-content:space-between;}
-  .sum-row{font-size:11px;padding:1px 0;}
-  .sum-total{font-size:14px;border-top:1px solid #000;margin-top:2mm;padding-top:2mm;}
+  .item-name,.item-price{font-size:calc(11px*var(--ps,1.35));line-height:1.3;}
+  .b-disc{font-size:calc(10px*var(--ps,1.35));display:flex;justify-content:space-between;}
+  .sum-row{font-size:calc(11px*var(--ps,1.35));padding:1px 0;}
+  .sum-total{font-size:calc(14px*var(--ps,1.35));border-top:1px solid #000;margin-top:2mm;padding-top:2mm;}
   .qr-section{margin:3mm 0 0;padding:0;border:none!important;break-inside:avoid;}
-  .qr-title{font-size:9px;letter-spacing:0;margin-bottom:1mm;}
-  .qr-amount{font-size:12px;margin-bottom:1mm;}
+  .qr-title{font-size:calc(9px*var(--ps,1.35));letter-spacing:0;margin-bottom:1mm;}
+  .qr-amount{font-size:calc(12px*var(--ps,1.35));margin-bottom:1mm;}
   .qr-canvas{padding:0;border-radius:0;}
   .qr-canvas img,.qr-canvas canvas{width:40mm!important;height:40mm!important;}
-  .qr-phone{font-size:9px;}
-  .print-foot{display:block!important;text-align:center;font-size:10px;margin:3mm 0 6mm;}
+  .qr-phone{font-size:calc(9px*var(--ps,1.35));}
+  .print-foot{display:block!important;text-align:center;font-size:calc(10px*var(--ps,1.35));margin:3mm 0 6mm;}
 }
 .print-foot{display:none;}
+.ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
+.ps-row button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:6px 12px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;color:#111;}
+.ps-row button.on{background:#111;color:#fff;border-color:#111;}
 
 /* โลโก้ แลชา LAE CHA */
 .brand-logo{height:20px;width:auto;display:block;}
@@ -394,6 +397,7 @@ window.openBill = async function(){
     ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div><div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
+  <div class="ps-row">ขนาดตัวอักษรใบเสร็จ: <button data-ps="1" onclick="setPS(1)">เล็ก</button><button data-ps="1.35" onclick="setPS(1.35)">กลาง</button><button data-ps="1.7" onclick="setPS(1.7)">ใหญ่</button><button data-ps="2.0" onclick="setPS(2.0)">ใหญ่มาก</button></div>
   <div class="b-actions">
     <button class="act-btn btn-print" onclick="window.print()">🖨️ พิมพ์</button>
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
@@ -412,7 +416,7 @@ window.openBill = async function(){
     <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลรายการอื่น</button>
   </div>`;
 
-  document.getElementById('billBody').innerHTML=html;
+  document.getElementById('billBody').innerHTML=html; applyPS();
 
   // generate PromptPay QR (แยกเป็นฟังก์ชัน และเรียกท้ายสุดแบบไม่รอ — QR โหลดช้า/ล้มเหลว ต้องไม่กระทบปุ่ม "ชำระแล้ว")
   const renderQR = async () => {
@@ -467,6 +471,10 @@ window.showSelector = function(){
   document.getElementById('billWrap').style.display='none';
   document.getElementById('backBtn').style.display='none';
 };
+
+function applyPS(){ let v=1.35; try{ v=parseFloat(localStorage.getItem('laecha.ps'))||1.35; }catch(e){} document.documentElement.style.setProperty('--ps',v); document.querySelectorAll('.ps-row button').forEach(b=>b.classList.toggle('on',Math.abs(parseFloat(b.dataset.ps)-v)<.01)); }
+window.setPS=function(v){ try{ localStorage.setItem('laecha.ps',String(v)); }catch(e){} applyPS(); };
+applyPS();
 </script>
 </body>
 </html>
