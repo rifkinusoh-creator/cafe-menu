@@ -91,27 +91,27 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   html,body{width:100%;margin:0;background:#fff!important;color:#000!important;}
   .hdr,.sel-wrap,.ps-row,.b-actions,.back-btn,.paid-screen{display:none!important;}
   .bill-wrap{padding:0!important;display:block!important;}
-  .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,1.8));color:#000;}
+  .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,2.4));color:#000;}
   .bill-card *{color:#000!important;background:transparent!important;border-color:#000!important;}
   .b-head{padding:6.9vw 0 3.4vw;}
   .b-logo{width:55vw;max-width:100%;margin:0 auto 3.4vw;filter:grayscale(1) contrast(2);}
-  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1.7vw 0;font-size:calc(4.8vw*var(--ps,1.8));}
-  .b-date{font-size:calc(4vw*var(--ps,1.8));}
+  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1.7vw 0;font-size:calc(4.8vw*var(--ps,2.4));}
+  .b-date{font-size:calc(4vw*var(--ps,2.4));}
   .b-orders,.b-summary{margin:0;padding-left:0;padding-right:0;}
   .round{margin:3.4vw 0;}
-  .round-lbl{font-size:calc(3.6vw*var(--ps,1.8));letter-spacing:0;margin-bottom:1.7vw;}
+  .round-lbl{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
   .item-row{padding:1px 0;border-bottom:1px dotted #000;}
-  .item-name,.item-price{font-size:calc(4.4vw*var(--ps,1.8));line-height:1.3;}
-  .b-disc{font-size:calc(4vw*var(--ps,1.8));display:flex;justify-content:space-between;}
-  .sum-row{font-size:calc(4.4vw*var(--ps,1.8));padding:1px 0;}
-  .sum-total{font-size:calc(5.6vw*var(--ps,1.8));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
+  .item-name,.item-price{font-size:calc(4.4vw*var(--ps,2.4));line-height:1.3;}
+  .b-disc{font-size:calc(4vw*var(--ps,2.4));display:flex;justify-content:space-between;}
+  .sum-row{font-size:calc(4.4vw*var(--ps,2.4));padding:1px 0;}
+  .sum-total{font-size:calc(4.6vw*var(--ps,2.4));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
   .qr-section{margin:5.2vw 0 0;padding:0;border:none!important;break-inside:avoid;}
-  .qr-title{font-size:calc(3.6vw*var(--ps,1.8));letter-spacing:0;margin-bottom:1.7vw;}
-  .qr-amount{font-size:calc(4.8vw*var(--ps,1.8));margin-bottom:1.7vw;}
+  .qr-title{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
+  .qr-amount{font-size:calc(4.8vw*var(--ps,2.4));margin-bottom:1.7vw;}
   .qr-canvas{padding:0;border-radius:0;}
   .qr-canvas img,.qr-canvas canvas{width:88vw!important;height:88vw!important;margin:0 auto;}
-  .qr-phone{font-size:calc(3.6vw*var(--ps,1.8));}
-  .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,1.8));margin:5.2vw 0 10.3vw;}
+  .qr-phone{font-size:calc(3.6vw*var(--ps,2.4));}
+  .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,2.4));margin:5.2vw 0 10.3vw;}
 }
 .print-foot{display:none;}
 .ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
@@ -397,7 +397,7 @@ window.openBill = async function(){
     ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div><div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
-  <div class="ps-row">ขนาดตัวอักษรใบเสร็จ: <button data-ps="1.35" onclick="setPS(1.35)">เล็ก</button><button data-ps="1.8" onclick="setPS(1.8)">กลาง</button><button data-ps="2.2" onclick="setPS(2.2)">ใหญ่</button><button data-ps="2.7" onclick="setPS(2.7)">ใหญ่มาก</button></div>
+  <div class="ps-row">ขนาดตัวอักษรใบเสร็จ: <button data-ps="1.8" onclick="setPS(1.8)">เล็ก</button><button data-ps="2.4" onclick="setPS(2.4)">กลาง</button><button data-ps="3" onclick="setPS(3)">ใหญ่</button><button data-ps="3.6" onclick="setPS(3.6)">ใหญ่มาก</button></div>
   <div class="b-actions">
     <button class="act-btn btn-print" onclick="window.print()">🖨️ พิมพ์</button>
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
@@ -472,8 +472,8 @@ window.showSelector = function(){
   document.getElementById('backBtn').style.display='none';
 };
 
-function applyPS(){ let v=1.8; try{ v=parseFloat(localStorage.getItem('laecha.ps2'))||1.8; }catch(e){} document.documentElement.style.setProperty('--ps',v); document.querySelectorAll('.ps-row button').forEach(b=>b.classList.toggle('on',Math.abs(parseFloat(b.dataset.ps)-v)<.01)); }
-window.setPS=function(v){ try{ localStorage.setItem('laecha.ps2',String(v)); }catch(e){} applyPS(); };
+function applyPS(){ let v=2.4; try{ v=parseFloat(localStorage.getItem('laecha.ps3'))||2.4; }catch(e){} document.documentElement.style.setProperty('--ps',v); document.querySelectorAll('.ps-row button').forEach(b=>b.classList.toggle('on',Math.abs(parseFloat(b.dataset.ps)-v)<.01)); }
+window.setPS=function(v){ try{ localStorage.setItem('laecha.ps3',String(v)); }catch(e){} applyPS(); };
 applyPS();
 </script>
 </body>
