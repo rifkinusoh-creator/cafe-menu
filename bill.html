@@ -118,6 +118,11 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .print-foot{display:none;}
 .bt-btn{background:#fff;border:1.5px solid var(--border)!important;color:#111;}
 .bt-note{padding:0 22px 12px;font-size:.72rem;color:var(--muted);text-align:center;}
+.b-actions:has(.ble-btn){flex-wrap:wrap;}
+.ble-btn{flex:1 0 100%;background:var(--brand);color:#fff;}
+.act-btn:disabled{opacity:.5;}
+.ble-opts{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;}
+.ble-opts button{border:none;background:none;font:inherit;color:inherit;text-decoration:underline;padding:8px 0;cursor:pointer;}
 .ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
 .ps-row button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:6px 12px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;color:#111;}
 .ps-row button.on{background:#111;color:#fff;border-color:#111;}
@@ -187,6 +192,9 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// iPhone/iPad ที่เปิดผ่าน Bluefy เท่านั้นที่มี navigator.bluetooth (Safari/Chrome บน iOS ไม่มี)
+const BLE_OK = !!navigator.bluetooth && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/i.test(navigator.userAgent) && navigator.maxTouchPoints>1));
 
 let selectedTable = null;
 let selectedTakeaway = null;   // id ของออเดอร์กลับบ้านที่กำลังเช็คบิล (แยกบิลทีละออเดอร์)
@@ -401,11 +409,13 @@ window.openBill = async function(){
     <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
   <div class="b-actions">
-    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
+    ${BLE_OK ? '<button class="act-btn ble-btn" id="bleBtn" onclick="blePrint()">🖨️ พิมพ์ใบเสร็จ</button>' : ''}
+    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">${BLE_OK ? '📲 พิมพ์ผ่านแอปเดิม' : '🖨️ พิมพ์ใบเสร็จ'}</button>
     ${/Android/i.test(navigator.userAgent) ? '<button class="act-btn bt-btn" onclick="rawbtPrint()">🤖 พิมพ์ผ่าน RawBT (Android)</button>' : ''}
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
   </div>
   <div class="bt-note" id="btNote"></div>
+  ${BLE_OK ? `<div class="bt-note ble-opts"><button onclick="bleForget()">เปลี่ยนเครื่องพิมพ์</button><label><input type="checkbox" ${bleSlow()?'checked':''} onchange="setBleSlow(this.checked)"> โหมดช้า (ใช้เมื่อพิมพ์ขาดหรือเพี้ยน)</label></div>` : ''}
   <div class="qr-section" id="qrSection">
     <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
     <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
@@ -642,6 +652,82 @@ window.rawbtPrint = async function(){
     if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
     window.location.href=link;
   }catch(e){ if(note) note.textContent='ส่งไป RawBT ไม่สำเร็จ: '+e.message; }
+};
+
+// ---- iPhone/iPad ผ่านเบราว์เซอร์ Bluefy: ส่ง ESC/POS เข้าเครื่องพิมพ์ BLE โดยตรง ----
+const U16 = h=>'0000'+h+'-0000-1000-8000-00805f9b34fb';
+// [service, characteristic] ที่เครื่องพิมพ์ความร้อนใช้กันทั่วไป
+const BLE_PRINTERS = [
+  [U16('18f0'),U16('2af1')], [U16('ff00'),U16('ff02')], [U16('ffe0'),U16('ffe1')], [U16('fff0'),U16('fff2')],
+  ['49535343-fe7d-4ae5-8fa9-9fafd205e455','49535343-8841-43f4-a8d4-ecbe34729bb3'],
+  ['e7810a71-73ae-499d-8c15-faa9aef0c3f2','bef8d6c9-9c21-4c9e-b632-bd58c1009f9f']
+];
+let bleDevice=null, bleChar=null, bleBusy=false;
+function bleSlow(){ try{ return localStorage.getItem('laecha.bleslow')==='1'; }catch(e){ return false; } }
+window.setBleSlow = v=>{ try{ localStorage.setItem('laecha.bleslow',v?'1':'0'); }catch(e){} };
+function bleNote(t){ const n=document.getElementById('btNote'); if(n) n.textContent=t; }
+function bleDrop(){ const d=bleDevice; bleDevice=null; bleChar=null; try{ if(d && d.gatt.connected) d.gatt.disconnect(); }catch(e){} }
+window.bleForget = function(){ if(bleBusy) return; bleDrop(); bleNote('กดพิมพ์ใบเสร็จเพื่อเลือกเครื่องพิมพ์ใหม่'); };
+const canWrite = c=>c.properties.write || c.properties.writeWithoutResponse;
+async function bleFindChar(server){
+  for(const [svc,chr] of BLE_PRINTERS){
+    let s; try{ s=await server.getPrimaryService(svc); }catch(e){ continue; }
+    try{ const c=await s.getCharacteristic(chr); if(canWrite(c)) return c; }catch(e){}
+    try{ const c=(await s.getCharacteristics()).find(canWrite); if(c) return c; }catch(e){}
+  }
+  return null;
+}
+async function bleSend(bytes){
+  const c=bleChar, slow=bleSlow(), p=c.properties;
+  // ปกติรอเครื่องพิมพ์ตอบรับทุกก้อน (ข้อมูลไม่หาย) / โหมดช้าใช้ก้อน 20 ไบต์ ซึ่งเครื่อง BLE ทุกรุ่นรับได้
+  const ack = slow ? !p.writeWithoutResponse : p.write;
+  const size = slow ? 20 : 180, wait = slow ? 10 : (ack ? 0 : 20);
+  const fn = ack ? 'writeValueWithResponse' : 'writeValueWithoutResponse';
+  let last=-1;
+  for(let i=0;i<bytes.length;i+=size){
+    const part=bytes.slice(i,i+size);
+    if(c[fn]) await c[fn](part); else await c.writeValue(part);
+    if(wait) await new Promise(r=>setTimeout(r,wait));
+    const pc=Math.floor((i+part.length)*100/bytes.length);
+    if(pc!==last){ last=pc; bleNote('กำลังพิมพ์… '+pc+'%'); }
+  }
+}
+window.blePrint = async function(){
+  if(bleBusy) return;
+  bleBusy=true;
+  const btn=document.getElementById('bleBtn'); if(btn) btn.disabled=true;
+  let step='pick';
+  try{
+    // ต้องเรียกหน้าเลือกเครื่องทันทีหลังแตะปุ่ม ก่อนงาน async อื่น
+    if(!bleDevice) bleDevice = await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BLE_PRINTERS.map(x=>x[0])});
+    step='connect';
+    if(!bleChar || !bleDevice.gatt.connected){
+      bleNote('กำลังเชื่อมต่อเครื่องพิมพ์…');
+      bleChar = await bleFindChar(await bleDevice.gatt.connect());
+      if(!bleChar){ bleDrop(); bleNote('อุปกรณ์นี้ไม่ใช่เครื่องพิมพ์ที่รองรับ — กดพิมพ์เพื่อเลือกใหม่ หรือใช้ปุ่มพิมพ์ผ่านแอปเดิม'); return; }
+    }
+    step='build';
+    bleNote('กำลังเตรียมใบเสร็จ…');
+    const lines=await buildImageLines();
+    if(!lines){ bleNote('ไม่พบออเดอร์ที่จะพิมพ์'); return; }
+    const bytes=await imageToEscpos(lines[0].path);
+    step='send';
+    await bleSend(new Uint8Array(bytes.slice(0,-4)));   // ตัดคำสั่งตัดกระดาษ 4 ไบต์ท้ายออก (เครื่องพกพาไม่มีใบมีด)
+    bleNote('ส่งใบเสร็จเข้าเครื่องพิมพ์แล้ว ✓');
+  }catch(e){
+    if(step==='pick'){
+      bleDevice=null;
+      bleNote(e.name==='NotFoundError' ? 'ยังไม่ได้เลือกเครื่องพิมพ์' : 'เปิดรายการเครื่องพิมพ์ไม่ได้ — เปิด Bluetooth และอนุญาตให้ Bluefy ใช้ Bluetooth ('+e.message+')');
+    } else if(step==='build'){
+      bleNote('สร้างใบเสร็จไม่สำเร็จ: '+e.message);
+    } else {
+      bleDrop();
+      bleNote((step==='send' ? 'พิมพ์ไม่จบ ' : 'เชื่อมต่อเครื่องพิมพ์ไม่ได้ ')+'— เช็กว่าเครื่องเปิดอยู่และไม่ได้ต่อกับแอปอื่น แล้วกดพิมพ์ใหม่ ('+e.message+')');
+    }
+  }finally{
+    bleBusy=false;
+    const b=document.getElementById('bleBtn'); if(b) b.disabled=false;
+  }
 };
 
 window.btPrint = async function(mode){
