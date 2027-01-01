@@ -1415,7 +1415,7 @@ function renderMenuList(){
   list.innerHTML = items.map(([id,item])=>{
     const opts = item.options ? Object.values(item.options).map(g=>g.label).join(', ') : '';
     const img = item.image
-      ? `<img class="item-img" src="${esc(item.image)}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
+      ? `<img class="item-img" loading="lazy" decoding="async" src="${esc(item.image)}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
       : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
     return `<div class="menu-item${item.soldOut?' sold':''}">
       ${img}

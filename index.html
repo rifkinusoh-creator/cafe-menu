@@ -647,7 +647,7 @@ function renderMenu(){
     ci.forEach(item=>{
       const inCart = cart.some(c=>c.item.id===item.id);
       const img = item.image
-        ? `<img class="card-img" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
+        ? `<img class="card-img" loading="lazy" decoding="async" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
         : `<div class="card-ph">${emojiOf(item.category)}</div>`;
       html += `<div class="card${item.soldOut?' sold':''}">
         ${item.soldOut?'<div class="sold-tag">หมด</div>':''}
